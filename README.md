@@ -1,59 +1,117 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Gudang — Aplikasi Manajemen Gudang
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen gudang berbasis **Laravel 12** yang berjalan dengan **Laravel Sail** (Docker).
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Laravel 12** (PHP 8.3) via Laravel Sail
+- **MySQL 8.4**
+- **phpMyAdmin**
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Prasyarat
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Docker Desktop (dengan WSL2)
+- Composer (untuk inisialisasi awal saja)
 
-## Learning Laravel
+## Setup Awal (clone pertama kali)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+# 1. Masuk ke folder project
+cd ~/Folder\ PKL/gudang_projectmobilelocal
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# 2. Install dependency PHP (membuat folder vendor/ — WAJIB sebelum sail up)
+composer install
 
-## Laravel Sponsors
+# 3. Salin file environment
+cp .env.example .env
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# 4. Generate application key
+./vendor/bin/sail artisan key:generate
 
-### Premium Partners
+# 5. Naikkan container
+export WWWUSER=$(id -u) WWWGROUP=$(id -g)
+./vendor/bin/sail up -d
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# 6. Jalankan migrasi database
+./vendor/bin/sail artisan migrate
+```
 
-## Contributing
+> **PENTING:** `composer install` wajib dijalankan lebih dulu. Tanpa `vendor/`, `sail up` akan gagal dengan error:
+> `unable to prepare context: path ".../vendor/laravel/sail/runtimes/8.3" not found`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Menjalankan Aplikasi (setiap hari)
 
-## Code of Conduct
+```bash
+cd ~/Folder\ PKL/gudang_projectmobilelocal
+export WWWUSER=$(id -u) WWWGROUP=$(id -g)
+./vendor/bin/sail up -d
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Lalu buka di browser:
 
-## Security Vulnerabilities
+- **Aplikasi:** http://localhost:8080
+- **phpMyAdmin:** http://localhost:8081
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Menghentikan Container
 
-## License
+```bash
+./vendor/bin/sail down
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Perintah Laravel (artisan)
+
+Karena PHP & MySQL hidup di dalam container, **jangan** jalankan `php artisan` langsung dari host.
+Selalu pakai Sail:
+
+```bash
+./vendor/bin/sail artisan migrate
+./vendor/bin/sail artisan migrate:fresh --seed
+./vendor/bin/sail artisan tinker
+./vendor/bin/sail artisan route:list
+```
+
+## Mengakses dari HP (satu WiFi dengan laptop)
+
+1. Cek IP LAN laptop:
+   - Windows: `ipconfig` (lihat `IPv4 Address`, contoh `192.168.100.63`)
+   - WSL/Linux: `hostname -I`
+
+2. Ubah `APP_URL` di `.env` agar pakai IP LAN, contoh:
+   ```
+   APP_URL=http://192.168.100.63:8080
+   ```
+
+3. Restart container agar `.env` terbaca ulang:
+   ```bash
+   ./vendor/bin/sail up -d --force-recreate laravel.test
+   ```
+
+4. Pastikan firewall Windows mengizinkan inbound TCP 8080
+   (kebijakan: izinkan port 8080).
+
+5. Buka di HP (satu WiFi): `http://192.168.100.63:8080`
+
+> **Catatan:** IP LAN bisa berubah jika laptop pindah jaringan/WiFi. Sesuaikan `APP_URL` kembali.
+
+## Struktur Database
+
+| Tabel | Keterangan |
+|---|---|
+| `users` | Data pengguna |
+| `kategori` | Kategori barang |
+| `barang` | Data barang (stok, kondisi, lokasi) |
+| `acara` | Acara/event penggunaan barang |
+| `detail_acara` | Barang yang dipakai per acara |
+| `pengembalian` | Pengajuan pengembalian barang |
+| `detail_pengembalian` | Rincian barang yang dikembalikan |
+| `acara_pengembalian` | Relasi acara & pengembalian |
+| `log_aktivitas` | Log aktivitas pengguna |
+
+## Troubleshooting
+
+| Masalah | Solusi |
+|---|---|
+| `path ".../vendor/laravel/sail/runtimes/8.3" not found` | Jalankan `composer install` dulu |
+| Halaman "Apache2 Ubuntu Default Page" | Port bentrok. Set `APP_PORT=8080` di `.env`, lalu `sail up -d` ulang |
+| `php artisan` tidak jalan dari host | Pakai `./vendor/bin/sail artisan ...` |
+| Aplikasi tidak bisa diakses dari HP | Cek `APP_URL` = IP LAN, firewall port 8080, HP & laptop satu WiFi |
