@@ -60,12 +60,18 @@
     border-radius:12px;padding:10px 4px;font-size:13px;font-weight:600}
   nav a:active{background:var(--acc);color:#fff;border-color:var(--acc)}
   .nav-label{font-size:14px;font-weight:600;color:var(--mut);margin:18px 0 6px}
+  .aksi-barang{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:64px;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;border:0}
+  .aksi-barang.selesai{background:var(--green-bg);color:var(--green)}
+  .aksi-barang.rusak{background:var(--red-bg);color:var(--red)}
+  .aksi-barang.sec{background:#fff;color:var(--fg);border:1px solid var(--bd)}
   nav.nav-quiet{grid-template-columns:repeat(2,2fr);gap:8px;margin:0 0 16px}
   nav.nav-quiet a{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--bd);
     border-radius:12px;font-size:13px;font-weight:600}
   nav.nav-quiet a:active{background:#f3f4f6}
   .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card.amber{border-color:var(--amber)}
+  .amber-text{color:var(--amber)}
   .card h2{margin:0 0 12px;font-size:18px;font-weight:600}
   label{font-size:15px;color:#374151;display:block;margin:12px 0 6px;font-weight:600}
   input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;font-size:17px;background:#fff;min-height:50px}
@@ -95,6 +101,7 @@
   th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--bd)}
   th{color:var(--mut);font-size:14px;font-weight:600}
   .hint{font-size:15px;color:var(--mut);margin:6px 0 10px;line-height:1.5}
+  .hint-sm{font-size:14px;color:var(--mut);margin:4px 0 6px;line-height:1.4}
   .quick{display:grid;gap:10px;margin-bottom:14px}
   .quick a{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--card);
     border:1px solid var(--bd);text-decoration:none;color:var(--fg);font-size:18px;font-weight:600;min-height:64px}
@@ -193,6 +200,52 @@
 
   /* badge & angka hilang muncul */
   .badge,.hi{animation:gudangPop .2s ease both}
+
+  /* form pengembalian di HP: susun 4 input vertikal agar tidak berdempet */
+  @media (max-width: 480px) {
+    .retur-row .row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .retur-row .row > div {
+      min-width: 0 !important;
+      width: 100% !important;
+      margin-bottom: 0;
+    }
+    .retur-row .row label {
+      font-size: 13px;
+      margin-bottom: 2px;
+      display: block;
+    }
+    .retur-row .baik-input,
+    .retur-row input[data-role] {
+      font-size: 16px;
+      padding: 10px;
+    }
+  }
+
+  /* collapse barang item di dashboard */
+  .barang-head{cursor:pointer;display:flex;flex-direction:column;gap:6px}
+  .barang-head:active{background:#f3f4f6;border-radius:8px}
+  .barang-toggle{font-size:12px;line-height:1}
+  .barang-body{border-top:1px solid var(--bd);margin-top:6px;padding-top:8px;animation:gudangFadeUp .2s ease both}
+
+  /* collapse pengembalian barang */
+  .retur-head{cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:#fcfcfd;margin-bottom:8px}
+  .retur-head:active{background:#eef2f7}
+  .retur-toggle{font-size:12px;line-height:1}
+  .retur-body{border-top:1px solid var(--bd);margin-top:6px;padding-top:8px;animation:gudangFadeUp .2s ease both}
+  .retur-inputs{display:flex;flex-direction:column;gap:6px}
+  .retur-input{width:100%}
+  .retur-input label{font-size:13px;color:var(--mut);margin-bottom:2px;display:block}
+  .retur-input input{font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:8px;width:100%;background:#fff}
+
+  @media (min-width: 481px) {
+    .retur-inputs{flex-direction:row;flex-wrap:wrap;gap:8px}
+    .retur-input{flex:1;min-width:0}
+    .retur-input input{width:100%}
+  }
 
   /* hormati pengaturan reduce-motion */
   @media (prefers-reduced-motion: reduce){
