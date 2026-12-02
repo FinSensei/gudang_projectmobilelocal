@@ -7,10 +7,10 @@
       <h2>Log aktivitas</h2>
       <p class="hint">Riwayat semua perubahan data — siapa, kapan, apa.</p>
     </div>
-    <span class="badge selesai">{{ $log->count() }} aktivitas</span>
+    <span class="badge selesai">{{ $log->total() }} aktivitas</span>
   </div>
 
-  <p class="hint">Menyimpan {{ $log->count() }} aktivitas terbaru — yang lama otomatis dibuang.</p>
+  <p class="hint">Menyimpan {{ $log->total() }} aktivitas terbaru — yang lama otomatis dibuang.</p>
 
   <div class="row-actions" style="margin:0 0 12px">
     <a href="/log/export" class="btn sm">Unduh Excel</a>
@@ -45,4 +45,5 @@
   .log-body{flex:1;display:flex;flex-direction:column;gap:4px}
   .log-ket{font-size:15px;color:var(--fg)}
 </style>
+  <div style="margin-top:10px">{{ $log->links() }}</div>
 @endsection

@@ -30,3 +30,6 @@ Thumbs.db
 
 # Skrip debug/thrash lokal (jangan ikut repo)
 /_scratch/
+
+# Output analisis (read-only)
+/analysis_outputs/

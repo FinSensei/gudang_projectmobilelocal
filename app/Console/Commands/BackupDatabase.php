@@ -30,6 +30,11 @@ class BackupDatabase extends Command
             return self::FAILURE;
         }
 
+        $mirror = $svc->mirror($file);
+        if ($mirror) {
+            $this->info('Salinan mirror: '.$mirror);
+        }
+
         $removed = $svc->prune();
         $this->info('Backup tersimpan: '.$file);
         if ($removed > 0) {

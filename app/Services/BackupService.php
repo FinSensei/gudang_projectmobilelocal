@@ -48,6 +48,22 @@ class BackupService
     }
 
     /** Hapus file lama, sisakan $keep terbaru. Mengembalikan jumlah yang dihapus. */
+    /** Salinan kedua (opsional) ke folder mirror, mis. flashdisk/PC lain. */
+    public function mirror(string $file): ?string
+    {
+        $dir = config('backup.mirror');
+        if (! $dir) {
+            return null;
+        }
+        if (! File::isDirectory($dir)) {
+            File::makeDirectory($dir, 0755, true);
+        }
+        $target = rtrim($dir, '/\\/').'/'.basename($file);
+        File::copy($file, $target);
+
+        return $target;
+    }
+
     public function prune(?int $keep = null): int
     {
         $keep = $keep ?? (int) config('backup.keep', 20);

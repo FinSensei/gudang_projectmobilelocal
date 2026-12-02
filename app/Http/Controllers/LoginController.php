@@ -59,7 +59,7 @@ class LoginController extends Controller
     /** Halaman kelola user (khusus admin) */
     public function indexUsers()
     {
-        $users = User::orderBy('name')->get();
+        $users = User::orderBy('name')->paginate(20)->withQueryString();
 
         return view('gudang.users', compact('users'));
     }

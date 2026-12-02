@@ -33,7 +33,7 @@ class DashboardController extends Controller
     {
         $q = $request->query('q');
         $kategoriId = $request->query('kategori');
-        $barang = Barang::query()
+        $barang = Barang::query()->with('kategori')
             ->when($q, fn ($query) => $query->where('nama_barang', 'like', "%{$q}%"))
             ->when($kategoriId, fn ($query) => $query->where('kategori_id', $kategoriId))
             ->orderBy('nama_barang')->paginate(50)->withQueryString();

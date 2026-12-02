@@ -10,4 +10,7 @@ return [
 
     // Interval hari (backup dilewati bila belum jatuh tempo).
     'days' => (int) env('BACKUP_DAYS', 3),
+
+    // Salinan kedua opsional (mis. D:\\Backup Gudang\\mirror).
+    'mirror' => env('BACKUP_MIRROR'),
 ];

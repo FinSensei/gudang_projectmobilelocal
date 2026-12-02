@@ -18,7 +18,7 @@ class LaporanController extends Controller
     // ---------- Kategori ----------
     public function kategoriIndex()
     {
-        $kategori = Kategori::orderBy('nama_kategori')->get();
+        $kategori = Kategori::orderBy('nama_kategori')->paginate(20)->withQueryString();
 
         return view('gudang.kategori', compact('kategori'));
     }
@@ -161,7 +161,7 @@ class LaporanController extends Controller
 
     public function log()
     {
-        $log = LogAktivitas::orderByDesc('id')->limit(LogAktivitas::MAX_ROWS)->get();
+        $log = LogAktivitas::orderByDesc('id')->paginate(30)->withQueryString();
 
         return view('gudang.log', compact('log'));
     }
