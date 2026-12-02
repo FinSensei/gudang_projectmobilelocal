@@ -252,8 +252,8 @@
   @media (max-width:480px){
     .wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px))}
     .desktop-nav{display:none !important}
-    .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
-      background:color-mix(in srgb,var(--card) 90%,transparent);
+    .tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+      background:var(--card);
       -webkit-backdrop-filter:saturate(1.5) blur(12px);backdrop-filter:saturate(1.5) blur(12px);
       border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom, 0px)}
     .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -261,15 +261,28 @@
       transition:color .15s ease,background-color .15s ease}
     .tabbar a:active{background:var(--card-3)}
     .tb-ic{font-size:20px;line-height:1}
-    .more{display:block;position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom, 0px));z-index:31}
-    .more > summary{list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--bd);
-      border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600;box-shadow:var(--shadow);
-      display:block;text-align:center}
+    .more{position:static;display:block}
+    .more > summary{list-style:none;cursor:pointer;background:transparent;border:0;border-radius:0;
+      padding:6px 2px;min-height:58px;font-size:11px;font-weight:600;color:var(--mut);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:none}
     .more > summary::-webkit-details-marker{display:none}
-    .more .panel{margin-top:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;
-      box-shadow:var(--shadow);padding:6px;min-width:190px;display:grid;gap:2px}
-    .more .panel a{padding:12px;border-radius:10px;font-size:15px;font-weight:600;color:var(--fg);text-decoration:none}
+    .more[open] > summary{color:var(--acc)}
+    .more .panel{position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom, 0px));
+      background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--shadow);
+      padding:6px;display:grid;gap:2px;z-index:31}
+    .more .panel a{padding:14px;border-radius:10px;font-size:15px;font-weight:600;color:var(--fg);text-decoration:none}
     .more .panel a:active{background:var(--card-3)}
+  }
+
+  /* ===== Rapikan: bar menempel penuh ke dasar layar ===== */
+  @media (max-width:480px){
+    .tabbar{left:0;right:0;bottom:0;width:100%;margin:0;
+      border-radius:16px 16px 0 0;
+      padding-left:env(safe-area-inset-left, 0px);
+      padding-right:env(safe-area-inset-right, 0px);
+      box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+    .more:not([open]) .panel{display:none !important}
+    .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   }
 </style>
 </head>
@@ -278,7 +291,6 @@
   <span class="title">Gudang</span>
   @auth
     @if(auth()->user()->role === 'admin')
-      <a href="/" class="badge {{ ($lowStockCount ?? 0) > 0 ? 'rusak' : 'selesai' }}" style="text-decoration:none;margin-left:6px">{{ ($lowStockCount ?? 0) > 0 ? ($lowStockCount.' perlu perhatian') : 'stok aman' }}</a>
     @endif
     <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
       <span style="font-size:13px;color:var(--mut)">{{ auth()->user()->name }}</span>
@@ -323,16 +335,16 @@
         <a href="/proses"><span class="tb-ic">📦</span>Proses</a>
         <a href="/riwayat"><span class="tb-ic">↩️</span>Kembali</a>
         <a href="/restock"><span class="tb-ic">➕</span>Stok</a>
+        <details class="more">
+          <summary><span class="tb-ic">⋯</span>Lainnya</summary>
+          <div class="panel">
+            <a href="/kategori">Kategori</a>
+            <a href="/users">Pengguna</a>
+            <a href="/log">Log</a>
+            <a href="/qr">QR</a>
+          </div>
+        </details>
       </nav>
-      <details class="more">
-        <summary>Lainnya</summary>
-        <div class="panel">
-          <a href="/kategori">Kategori</a>
-          <a href="/users">Pengguna</a>
-          <a href="/log">Log</a>
-          <a href="/qr">QR</a>
-        </div>
-      </details>
     @endif
   @endauth
 </body>

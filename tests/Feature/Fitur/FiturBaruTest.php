@@ -46,11 +46,11 @@ class FiturBaruTest extends TestCase
         $res->assertSee('Tren pemakaian', false); // chart (fitur 8)
     }
 
-    // ---------- 5. Notifikasi stok di header ----------
-    public function test_header_menampilkan_status_stok(): void
+    // ---------- 5. Header bersih (tanpa badge status) ----------
+    public function test_header_tidak_menampilkan_badge_status(): void
     {
-        $this->barang(0, 'HDR1'); // stok habis -> perlu perhatian
-        $this->get('/')->assertOk()->assertSee('perlu perhatian', false);
+        $this->barang(0, 'HDR1'); // stok habis
+        $this->get('/')->assertOk()->assertSee('Gudang', false)->assertDontSee('perlu perhatian', false);
     }
 
     // ---------- 6. Lokasi datalist ----------
