@@ -1,7 +1,13 @@
 @extends('gudang.layout')
 
 @section('content')
-<div class="row-actions" style="margin:0 0 12px"><a href="/opname" class="btn sm sec">Stock opname</a></div>
+<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px">
+  <div>
+    <strong>Stock opname</strong>
+    <div class="hint" style="margin:2px 0 0">Hitung barang fisik di gudang, lalu samakan dengan data sistem.</div>
+  </div>
+  <a href="/opname" class="btn sm">Mulai opname</a>
+</div>
 <div class="card">
   <h2>Tambah stok</h2>
   <p class="hint">Cari barang yang sudah ada lalu isi jumlah. Kalau barang belum ada, pakai "Tambah barang baru" di bawah.</p>
