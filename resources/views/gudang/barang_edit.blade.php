@@ -48,7 +48,12 @@
     <p class="hint">Isi ukuran fisik barang. Kalau tidak ada, biarkan "N/A".</p>
 
     <label>Lokasi</label>
-    <input name="lokasi" value="{{ $barang->lokasi }}" placeholder="mis. Lantai 1 Rak A">
+    <input name="lokasi" value="{{ $barang->lokasi }}" placeholder="mis. Lantai 1 Rak A" list="lokasi-list">
+    <datalist id="lokasi-list">
+      @foreach(($lokasiList ?? []) as $lk)
+        <option value="{{ $lk }}"></option>
+      @endforeach
+    </datalist>
 
     <label>Kategori</label>
     <select name="kategori_id">

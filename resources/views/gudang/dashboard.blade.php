@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="stat">
-  <div class="box blue"><div class="n">{{ $barang->count() }}</div><div class="l">jenis barang</div></div>
+  <div class="box blue"><div class="n">{{ $barang->total() }}</div><div class="l">jenis barang</div></div>
   <div class="box amber"><div class="n">{{ $acaraAktif->count() }}</div><div class="l">acara aktif</div></div>
 </div>
 
@@ -83,6 +83,20 @@
   </div>
 </div>
 @endif
+
+<div class="card">
+  <h2>Tren pemakaian (6 bulan)</h2>
+  @php($maxTren = max(1, max(array_map(fn($m) => $m['value'], $trenBulan ?: [['value'=>0]]))))
+  <div style="display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:8px">
+    @foreach($trenBulan as $m)
+      <div style="flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+        <div style="height:{{ (int) round(($m['value']/$maxTren)*90) }}px;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px"></div>
+        <div class="muted" style="font-size:11px;margin-top:4px">{{ $m['label'] }}</div>
+        <div class="muted" style="font-size:11px">{{ $m['value'] }}</div>
+      </div>
+    @endforeach
+  </div>
+</div>
 
 <div class="quick">
   <a href="/barang" class="qa-green">
@@ -175,6 +189,7 @@
       @endforeach
     </ul>
     </div>
+    <div style="margin-top:10px">{{ $barang->links() }}</div>
   @endif
 </div>
 <script>

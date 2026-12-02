@@ -10,7 +10,7 @@ class DetailPengembalian extends Model
     protected $table = 'detail_pengembalian';
 
     protected $fillable = [
-        'pengembalian_id', 'barang_id',
+        'pengembalian_id', 'barang_id', 'acara_id',
         'jumlah_kembali', 'jumlah_rusak_ringan', 'jumlah_rusak_berat', 'jumlah_hilang', 'keterangan',
     ];
 
@@ -37,5 +37,10 @@ class DetailPengembalian extends Model
     public function barang(): BelongsTo
     {
         return $this->belongsTo(Barang::class, 'barang_id');
+    }
+
+    public function acara(): BelongsTo
+    {
+        return $this->belongsTo(Acara::class, 'acara_id');
     }
 }

@@ -261,6 +261,9 @@
 <header>
   <span class="title">Gudang</span>
   @auth
+    @if(auth()->user()->role === 'admin')
+      <a href="/" class="badge {{ ($lowStockCount ?? 0) > 0 ? 'rusak' : 'selesai' }}" style="text-decoration:none;margin-left:6px">{{ ($lowStockCount ?? 0) > 0 ? ($lowStockCount.' perlu perhatian') : 'stok aman' }}</a>
+    @endif
     <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
       <span style="font-size:13px;color:var(--mut)">{{ auth()->user()->name }}</span>
       <form method="POST" action="/logout" style="margin:0">

@@ -30,12 +30,15 @@ class PengembalianController extends Controller
             $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + $d->jumlah_keluar;
         });
 
+        $ringanMap = $this->agregat($data, 'rusak_ringan');
+        $beratMap  = $this->agregat($data, 'rusak_berat');
+        $hilangMap = $this->agregat($data, 'hilang');
+        $ketMap    = $this->agregatKet($data, 'keterangan');
+
         // Ringan + berat + hilang tidak boleh melebihi jumlah keluar
         $lebih = [];
         foreach ($outMap as $bid => $out) {
-            $total = (int) ($data['rusak_ringan'][$bid] ?? 0)
-                   + (int) ($data['rusak_berat'][$bid] ?? 0)
-                   + (int) ($data['hilang'][$bid] ?? 0);
+            $total = ($ringanMap[$bid] ?? 0) + ($beratMap[$bid] ?? 0) + ($hilangMap[$bid] ?? 0);
             if ($total > $out) {
                 $lebih[] = Barang::find($bid)->nama_barang." (isi {$total}, keluar {$out})";
             }
@@ -47,9 +50,9 @@ class PengembalianController extends Controller
         $rows = [];
         foreach ($outMap as $bid => $out) {
             $b = Barang::find($bid);
-            $ringan = (int) ($data['rusak_ringan'][$bid] ?? 0);
-            $berat = (int) ($data['rusak_berat'][$bid] ?? 0);
-            $hilang = (int) ($data['hilang'][$bid] ?? 0);
+            $ringan = (int) ($ringanMap[$bid] ?? 0);
+            $berat  = (int) ($beratMap[$bid] ?? 0);
+            $hilang = (int) ($hilangMap[$bid] ?? 0);
 
             // Baik dihitung otomatis = keluar - ringan - berat - hilang
             $baik = max(0, $out - $ringan - $berat - $hilang);
@@ -62,11 +65,56 @@ class PengembalianController extends Controller
                 'ringan' => $ringan,
                 'berat' => $berat,
                 'hilang' => $hilang,
-                'keterangan' => ($ket = trim((string) ($data['keterangan'][$bid] ?? ''))) !== '' ? $ket : null,
+                'keterangan' => $ketMap[$bid] ?? null,
             ];
         }
 
         return ['rows' => $rows, 'outMap' => $outMap];
+    }
+
+    /** Jumlahkan satu field per barang_id; terima kunci "barang_id" maupun "acara_id-barang_id". */
+    private function agregat(array $data, string $field): array
+    {
+        $out = [];
+        foreach (($data[$field] ?? []) as $key => $val) {
+            $key = (string) $key;
+            $pos = strrpos($key, '-');
+            $bid = $pos !== false ? (int) substr($key, $pos + 1) : (int) $key;
+            $out[$bid] = ($out[$bid] ?? 0) + (int) $val;
+        }
+        return $out;
+    }
+
+    /** Keterangan per barang_id (nilai tidak kosong, kunci terakhir menang). */
+    private function agregatKet(array $data, string $field): array
+    {
+        $out = [];
+        foreach (($data[$field] ?? []) as $key => $val) {
+            $key = (string) $key;
+            $pos = strrpos($key, '-');
+            $bid = $pos !== false ? (int) substr($key, $pos + 1) : (int) $key;
+            $val = trim((string) $val);
+            if ($val !== '') {
+                $out[$bid] = $val;
+            }
+        }
+        return $out;
+    }
+
+    /** Ambil nilai field untuk (acara, barang); dukung kunci "acara-barang" atau "barang". */
+    private function nilai(array $data, string $field, int $aid, int $bid)
+    {
+        $arr = $data[$field] ?? [];
+        if (array_key_exists($aid.'-'.$bid, $arr)) {
+            return $arr[$aid.'-'.$bid];
+        }
+        if (array_key_exists($bid, $arr)) {
+            return $arr[$bid];
+        }
+        if (array_key_exists((string) $bid, $arr)) {
+            return $arr[$bid];
+        }
+        return null;
     }
 
     /** Aturan validasi bersama preview & simpan. */
@@ -76,13 +124,13 @@ class PengembalianController extends Controller
             'acara_ids' => 'required|array|min:1',
             'acara_ids.*' => 'exists:acara,id',
             'kembali' => 'nullable|array',   // baik dihitung otomatis
-            'kembali.*' => 'integer|min:0',
+            'kembali.*' => 'nullable|integer|min:0',
             'rusak_ringan' => 'nullable|array',
-            'rusak_ringan.*' => 'integer|min:0',
+            'rusak_ringan.*' => 'nullable|integer|min:0',
             'rusak_berat' => 'nullable|array',
-            'rusak_berat.*' => 'integer|min:0',
+            'rusak_berat.*' => 'nullable|integer|min:0',
             'hilang' => 'nullable|array',
-            'hilang.*' => 'integer|min:0',
+            'hilang.*' => 'nullable|integer|min:0',
             'keterangan' => 'nullable|array',
             'keterangan.*' => 'nullable|string|max:255',
         ];
@@ -150,19 +198,31 @@ class PengembalianController extends Controller
                 ]);
                 $p->acara()->attach($data['acara_ids']);
 
-                $outMap = [];
-                DetailAcara::whereIn('acara_id', $data['acara_ids'])->get()->each(function ($d) use (&$outMap) {
-                    $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + $d->jumlah_keluar;
-                });
-                foreach ($outMap as $bid => $out) {
+                $detailAcara = DetailAcara::whereIn('acara_id', $data['acara_ids'])->get();
+
+                // Kunci baris barang (cegah lost update antar-operator)
+                foreach ($detailAcara->pluck('barang_id')->unique() as $bid) {
+                    Barang::whereKey($bid)->lockForUpdate()->first();
+                }
+
+                // Satu baris detail per (acara, barang) -> kehilangan terlacak per acara
+                foreach ($detailAcara as $d) {
+                    $aid = (int) $d->acara_id;
+                    $bid = (int) $d->barang_id;
+                    $out = (int) $d->jumlah_keluar;
+                    $ringan = (int) $this->nilai($data, 'rusak_ringan', $aid, $bid);
+                    $berat  = (int) $this->nilai($data, 'rusak_berat', $aid, $bid);
+                    $hilang = (int) $this->nilai($data, 'hilang', $aid, $bid);
+                    $ket    = trim((string) $this->nilai($data, 'keterangan', $aid, $bid));
                     DetailPengembalian::create([
                         'pengembalian_id' => $p->id,
                         'barang_id' => $bid,
-                        'jumlah_kembali' => max(0, $out - (int) ($data['rusak_ringan'][$bid] ?? 0) - (int) ($data['rusak_berat'][$bid] ?? 0) - (int) ($data['hilang'][$bid] ?? 0)),
-                        'jumlah_rusak_ringan' => (int) ($data['rusak_ringan'][$bid] ?? 0),
-                        'jumlah_rusak_berat' => (int) ($data['rusak_berat'][$bid] ?? 0),
-                        'jumlah_hilang' => (int) ($data['hilang'][$bid] ?? 0),
-                        'keterangan' => (($ket = trim((string) ($data['keterangan'][$bid] ?? ''))) !== '' ? $ket : null),
+                        'acara_id' => $aid,
+                        'jumlah_kembali' => max(0, $out - $ringan - $berat - $hilang),
+                        'jumlah_rusak_ringan' => $ringan,
+                        'jumlah_rusak_berat' => $berat,
+                        'jumlah_hilang' => $hilang,
+                        'keterangan' => $ket !== '' ? $ket : null,
                     ]);
                 }
 

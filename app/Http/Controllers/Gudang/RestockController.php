@@ -9,6 +9,7 @@ use App\Models\DetailAcara;
 use App\Models\LogAktivitas;
 use App\Services\StokService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class RestockController extends Controller
@@ -173,4 +174,59 @@ class RestockController extends Controller
 
         return back()->with('ok', $pesan);
     }
+
+    // ---------- Stock opname ----------
+    public function opnameForm()
+    {
+        $barang = Barang::orderBy('nama_barang')->get();
+
+        return view('gudang.opname', compact('barang'));
+    }
+
+    public function opnameStore(Request $request)
+    {
+        $data = $request->validate([
+            'fisik' => 'required|array',
+            'fisik.*' => 'nullable|integer|min:0',
+        ]);
+
+        $diubah = 0;
+        $rincian = [];
+
+        DB::transaction(function () use ($data, &$diubah, &$rincian) {
+            foreach ($data['fisik'] as $bid => $fisik) {
+                if ($fisik === null || $fisik === '') {
+                    continue;
+                }
+                $b = Barang::whereKey($bid)->lockForUpdate()->first();
+                if (! $b) {
+                    continue;
+                }
+                $fisik = (int) $fisik;
+                $baik = (int) $b->stok_baik;
+                if ($fisik === $baik) {
+                    continue;
+                }
+                $delta = $fisik - $baik;
+                $b->stok_baik = $fisik;
+                $b->stok_total = max(0, (int) $b->stok_total + $delta);
+                $b->save();
+                $diubah++;
+                $rincian[] = $b->nama_barang.': '.($delta > 0 ? '+' : '').$delta;
+            }
+
+            if ($diubah > 0) {
+                LogAktivitas::create([
+                    'aksi' => 'opname',
+                    'entitas' => 'barang',
+                    'keterangan' => $diubah.' barang; '.implode(', ', array_slice($rincian, 0, 10)),
+                ]);
+            }
+        });
+
+        return $diubah > 0
+            ? back()->with('ok', "{$diubah} barang disesuaikan lewat opname.")
+            : back()->with('err', 'Tidak ada perubahan stok.');
+    }
+
 }
