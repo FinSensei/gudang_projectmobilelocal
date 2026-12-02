@@ -36,10 +36,16 @@ class DashboardController extends Controller
         $barang = Barang::query()
             ->when($q, fn ($query) => $query->where('nama_barang', 'like', "%{$q}%"))
             ->when($kategoriId, fn ($query) => $query->where('kategori_id', $kategoriId))
-            ->orderBy('nama_barang')->get();
+            ->orderBy('nama_barang')->paginate(50)->withQueryString();
         $acaraAktif = Acara::where('status', 'aktif')->orderByDesc('id')->get();
         $kategori = Kategori::orderBy('nama_kategori')->get();
-        $lowStock = Barang::orderBy('stok_baik')->get()->filter(fn ($b) => $b->statusStok() !== 'aman')->values();
+        $lowStock = Barang::where('stok_baik', '<=', 0)
+            ->orWhere(function ($q) {
+                $q->where('stok_total', '>', 0)
+                  ->whereRaw('stok_baik < stok_total * 0.1');
+            })
+            ->orderBy('stok_baik')
+            ->get();
 
         // Ringkasan: hanya transaksi yang masih aktif
         // (pengembalian yang di-undo tidak dihitung, acara batal tidak dihitung)
@@ -60,10 +66,22 @@ class DashboardController extends Controller
 
         $keluarMap = $this->keluarMap();
 
+        // Tren pemakaian: total keluar per bulan (6 bulan terakhir)
+        $trenRaw = DetailAcara::selectRaw("DATE_FORMAT(acara.tanggal, '%Y-%m') as bln, SUM(detail_acara.jumlah_keluar) as total")
+            ->join('acara', 'acara.id', '=', 'detail_acara.acara_id')
+            ->where('acara.status', '!=', 'batal')
+            ->where('acara.tanggal', '>=', now()->subMonths(5)->startOfMonth())
+            ->groupBy('bln')->pluck('total', 'bln')->all();
+        $trenBulan = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = now()->startOfMonth()->subMonths($i);
+            $trenBulan[] = ['label' => $d->translatedFormat('M'), 'value' => (int) ($trenRaw[$d->format('Y-m')] ?? 0)];
+        }
+
         return view('gudang.dashboard', compact(
             'barang', 'acaraAktif', 'q', 'kategori', 'lowStock',
             'totalHilang', 'totalKembali', 'totalKeluar', 'totalDimiliki',
-            'reservasiPending', 'stokHabis', 'keluarMap'
+            'reservasiPending', 'stokHabis', 'keluarMap', 'trenBulan'
         ));
     }
 }

@@ -16,6 +16,15 @@
         <input type="date" name="sampai" value="{{ $sampai ?? '' }}">
       </div>
       <div style="flex:1;min-width:160px">
+        <label>Penanggung jawab</label>
+        <select name="pj">
+          <option value="">Semua PJ</option>
+          @foreach(($pjList ?? []) as $p)
+            <option value="{{ $p }}" {{ ($pj ?? '') === $p ? 'selected' : '' }}>{{ $p }}</option>
+          @endforeach
+        </select>
+      </div>
+      <div style="flex:1;min-width:160px">
         <label>Cari</label>
         <input name="q" value="{{ $q ?? '' }}" placeholder="nama acara / barang">
       </div>
@@ -27,7 +36,7 @@
   </form>
 
   <div class="row-actions" style="margin:0 0 12px">
-    <a href="/riwayat/pdf?dari={{ $dari ?? '' }}&amp;sampai={{ $sampai ?? '' }}&amp;q={{ $q ?? '' }}" class="btn sm">Unduh PDF</a>
+    <a href="/riwayat/pdf?dari={{ $dari ?? '' }}&amp;sampai={{ $sampai ?? '' }}&amp;q={{ $q ?? '' }}&amp;pj={{ $pj ?? '' }}" class="btn sm">Unduh PDF</a>
     <a href="/riwayat/excel?dari={{ $dari ?? '' }}&amp;sampai={{ $sampai ?? '' }}&amp;q={{ $q ?? '' }}" class="btn sm sec">Unduh Excel</a>
   </div>
 
@@ -70,7 +79,8 @@
         </div>
       @endforeach
     </div>
-    <p class="hint" style="text-align:center;margin-top:10px">{{ $pengembalian->count() }} gelombang ditampilkan · scroll untuk lihat semua</p>
+    <p class="hint" style="text-align:center;margin-top:10px">{{ $pengembalian->total() }} gelombang ditampilkan</p>
+    <div style="margin-top:10px">{{ $pengembalian->links() }}</div>
   @endif
 </div>
 @endsection

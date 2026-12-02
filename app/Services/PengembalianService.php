@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Acara;
+use App\Models\Barang;
 use App\Models\DetailAcara;
 use App\Models\LogAktivitas;
 use App\Models\Pengembalian;
@@ -28,7 +29,7 @@ class PengembalianService
         $penyesuaian = [];
 
         DB::transaction(function () use ($p, &$penyesuaian) {
-            $p->load(['acara', 'detailPengembalian.barang']);
+            $p->load(['acara', 'detailPengembalian']);
             $acaraIds = $p->acara->pluck('id')->all();
 
             // Satu query untuk semua detail_acara (hindari N+1)
@@ -40,7 +41,9 @@ class PengembalianService
                 ->all();
 
             foreach ($p->detailPengembalian as $detail) {
-                $qtyOut = (int) ($keluarMap[$detail->barang_id] ?? 0);
+                $qtyOut = $detail->acara_id
+                    ? (int) DetailAcara::where('acara_id', $detail->acara_id)->where('barang_id', $detail->barang_id)->sum('jumlah_keluar')
+                    : (int) ($keluarMap[$detail->barang_id] ?? 0);
 
                 $baik = (int) $detail->jumlah_kembali;
                 $ringan = (int) $detail->jumlah_rusak_ringan;
@@ -87,12 +90,13 @@ class PengembalianService
                     ];
                 }
 
-                $barang = $detail->barang; // sudah di-load via eager loading di atas
-                $barang->stok_baik += $baik;
-                $barang->stok_rusak_ringan += $ringan;
-                $barang->stok_rusak_berat += $berat;
-                $barang->stok_total -= $hilang;
-                $barang->save();
+                // Perbarui stok barang langsung lewat query builder supaya
+                // selalu baca nilai terbaru dari database (hindari lost update
+                // dari model eager-loading yang mungkin stale dalam satu request).
+                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_baik', $baik);
+                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_ringan', $ringan);
+                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_berat', $berat);
+                DB::table('barang')->where('id', $detail->barang_id)->decrement('stok_total', $hilang);
             }
 
             Acara::whereIn('id', $acaraIds)->update(['status' => 'selesai']);

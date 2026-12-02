@@ -4,6 +4,7 @@ use App\Http\Controllers\Gudang\AcaraController;
 use App\Http\Controllers\Gudang\BarangController;
 use App\Http\Controllers\Gudang\DashboardController;
 use App\Http\Controllers\Gudang\LaporanController;
+use App\Http\Controllers\Gudang\OpnameController;
 use App\Http\Controllers\Gudang\PengembalianController;
 use App\Http\Controllers\Gudang\RestockController;
 use App\Http\Controllers\LoginController;
@@ -21,7 +22,7 @@ Route::get('/manifest.webmanifest', function () {
 // ---------- Tamu ----------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
-    Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1');
 });
 
 // ---------- Login wajib ----------
@@ -83,6 +84,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/riwayat/excel', [LaporanController::class, 'riwayatExcel']);
         Route::get('/stok/excel', [LaporanController::class, 'stokExcel']);
         Route::get('/riwayat/{id}', [LaporanController::class, 'riwayatDetail'])->whereNumber('id');
+
+        // Opname (stock opname fisik vs sistem)
+        Route::get('/opname', [OpnameController::class, 'form'])->name('opname');
+        Route::post('/opname', [OpnameController::class, 'store']);
 
         // Log aktivitas
         Route::get('/log', [LaporanController::class, 'log'])->name('log');

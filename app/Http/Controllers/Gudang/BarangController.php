@@ -73,8 +73,10 @@ class BarangController extends Controller
     {
         $barang = Barang::findOrFail($id);
         $kategori = Kategori::orderBy('nama_kategori')->get();
+        $lokasiList = Barang::whereNotNull('lokasi')->where('lokasi', '!=', '')
+            ->distinct()->orderBy('lokasi')->pluck('lokasi');
 
-        return view('gudang.barang_edit', compact('barang', 'kategori'));
+        return view('gudang.barang_edit', compact('barang', 'kategori', 'lokasiList'));
     }
 
     /** Riwayat transaksi satu barang */

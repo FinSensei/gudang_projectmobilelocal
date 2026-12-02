@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Acara;
 use App\Models\Barang;
 use App\Models\DetailAcara;
+use App\Models\DetailPengembalian;
 use App\Models\LogAktivitas;
 use App\Services\CheckoutService;
 use Illuminate\Http\Request;
@@ -149,7 +150,10 @@ class AcaraController extends Controller
                         continue;
                     }
                     if ($aktif) {
-                        $b = Barang::find($bid);
+                        $b = Barang::whereKey($bid)->lockForUpdate()->first();
+                        if (!$b) {
+                            throw new \RuntimeException("Barang tidak ditemukan.");
+                        }
                         $b->stok_baik += $d->jumlah_keluar;   // kembali ke stok
                         $b->save();
                     }
@@ -159,7 +163,10 @@ class AcaraController extends Controller
                 // Barang baru / perubahan jumlah
                 foreach ($baru as $bid => $item) {
                     $jumlah = (int) $item['jumlah'];
-                    $b = Barang::find($bid);
+                    $b = Barang::whereKey($bid)->lockForUpdate()->first();
+                    if (!$b) {
+                        throw new \RuntimeException("Barang tidak ditemukan.");
+                    }
 
                     if ($lama->has($bid)) {
                         $d = $lama[$bid];
@@ -257,10 +264,30 @@ class AcaraController extends Controller
         DB::transaction(function () use ($a) {
             // Reservasi belum memotong stok -> tidak ada yang perlu dikembalikan
             if ($a->status === 'aktif') {
+                // Ambil semua detail pengembalian untuk acara ini, grouped by barang_id
+                $kembaliMap = DetailPengembalian::whereHas('pengembalian', function ($q) use ($a) {
+                    $q->whereIn('id', $a->pengembalian->pluck('id'));
+                })
+                ->select('barang_id', 'jumlah_kembali', 'jumlah_rusak_ringan', 'jumlah_rusak_berat', 'jumlah_hilang')
+                ->get()
+                ->groupBy('barang_id');
+
                 foreach ($a->detailAcara as $d) {
                     $b = Barang::find($d->barang_id);
                     if ($b) {
-                        $b->stok_baik += $d->jumlah_keluar;
+                        $kd = $kembaliMap[$d->barang_id] ?? collect();
+                        $kembali = (int) $kd->sum('jumlah_kembali');
+                        $ringan = (int) $kd->sum('jumlah_rusak_ringan');
+                        $berat = (int) $kd->sum('jumlah_rusak_berat');
+                        $hilang = (int) $kd->sum('jumlah_hilang');
+
+                        // Hanya barang yang belum dikembalikan yang dikembalikan ke stok_baik
+                        $b->stok_baik += ($d->jumlah_keluar - $kembali);
+                        // Balikkan pengurangan rusak dari pengembalian
+                        $b->stok_rusak_ringan = max(0, (int) $b->stok_rusak_ringan - $ringan);
+                        $b->stok_rusak_berat = max(0, (int) $b->stok_rusak_berat - $berat);
+                        // Balikkan pengurangan hilang dari pengembalian
+                        $b->stok_total += $hilang;
                         $b->save();
                     }
                 }

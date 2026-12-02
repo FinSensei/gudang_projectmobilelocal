@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Acara;
 use App\Models\Barang;
 use App\Models\Kategori;
+use App\Models\DetailPengembalian;
 use App\Models\LogAktivitas;
 use App\Models\Pengembalian;
 use App\Services\ExcelExportService;
@@ -62,6 +63,7 @@ class LaporanController extends Controller
         $dari = $request->input('dari');
         $sampai = $request->input('sampai');
         $acaraId = $request->input('acara_id');
+        $pj = $request->input('pj');
 
         if ($dari) {
             $query->whereDate('tanggal_pulang', '>=', $dari);
@@ -71,6 +73,9 @@ class LaporanController extends Controller
         }
         if ($acaraId) {
             $query->whereHas('acara', fn ($sub) => $sub->where('acara.id', $acaraId));
+        }
+        if ($pj) {
+            $query->whereHas('acara', fn ($sub) => $sub->where('penanggung_jawab', $pj));
         }
 
         return $query;
@@ -88,24 +93,22 @@ class LaporanController extends Controller
                 })
                 ->orderByDesc('id'),
             $request
-        )->get();
+        )->paginate(20)->withQueryString();
 
-        // Rekap dari detail pengembalian (jumlah_keluar TIDAK ada di tabel ini,
-        // jadi total keluar tidak dihitung di sini — lihat halaman Proses).
-        $totalKembali = 0;
-        $totalHilang = 0;
-        foreach ($pengembalian as $p) {
-            foreach ($p->detailPengembalian as $d) {
-                $totalKembali += $d->jumlah_kembali;
-                $totalHilang += $d->jumlah_hilang;
-            }
-        }
+        // Total dihitung dari SELURUH hasil filter (bukan hanya halaman ini).
+        $idQuery = $this->applyTanggalFilter(Pengembalian::query(), $request)->select('id');
+        $totalKembali = (int) DetailPengembalian::whereIn('pengembalian_id', $idQuery)->sum('jumlah_kembali');
+        $idQuery2 = $this->applyTanggalFilter(Pengembalian::query(), $request)->select('id');
+        $totalHilang = (int) DetailPengembalian::whereIn('pengembalian_id', $idQuery2)->sum('jumlah_hilang');
 
         $dari = $request->input('dari');
         $sampai = $request->input('sampai');
+        $pj = $request->input('pj');
+        $pjList = Acara::whereNotNull('penanggung_jawab')->where('penanggung_jawab', '!=', '')
+            ->distinct()->orderBy('penanggung_jawab')->pluck('penanggung_jawab');
 
         return view('gudang.riwayat', compact(
-            'pengembalian', 'q', 'totalKembali', 'totalHilang', 'dari', 'sampai'
+            'pengembalian', 'q', 'totalKembali', 'totalHilang', 'dari', 'sampai', 'pj', 'pjList'
         ));
     }
 
