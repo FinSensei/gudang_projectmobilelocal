@@ -29,12 +29,11 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-    // Scan QR — boleh admin & pekerja
-    Route::get('/b/{kode}', [BarangController::class, 'scan'])->name('scan');
-    Route::get('/scan', [BarangController::class, 'scanPage'])->name('scanpage');
-
     // ---------- Khusus admin ----------
     Route::middleware('role:admin')->group(function () {
+        // Scan QR (khusus admin)
+        Route::get('/b/{kode}', [BarangController::class, 'scan'])->name('scan');
+        Route::get('/scan', [BarangController::class, 'scanPage'])->name('scanpage');
         // Dashboard
         Route::get('/', [DashboardController::class, 'index']);
 

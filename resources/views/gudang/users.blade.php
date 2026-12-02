@@ -5,7 +5,7 @@
   <div class="card-head">
     <div>
       <h2>Pengguna</h2>
-      <p class="hint">Kelola akun admin & pekerja.</p>
+      <p class="hint">Kelola akun admin.</p>
     </div>
     <span class="badge selesai">{{ $users->count() }} user</span>
   </div>
@@ -44,7 +44,6 @@
 
           <label>Role</label>
           <select name="role">
-            <option value="pekerja" {{ $u->role === 'pekerja' ? 'selected' : '' }}>Pekerja (scan & lihat)</option>
             <option value="admin" {{ $u->role === 'admin' ? 'selected' : '' }}>Admin (kelola semua)</option>
           </select>
 
@@ -74,7 +73,6 @@
 
     <label>Role</label>
     <select name="role" required>
-      <option value="pekerja">Pekerja (scan & lihat stok)</option>
       <option value="admin">Admin (kelola semua)</option>
     </select>
 

@@ -31,10 +31,7 @@ class LoginController extends Controller
             $request->session()->regenerateToken();
             LogAktivitas::create(['aksi' => 'login', 'entitas' => 'user', 'keterangan' => auth()->user()->name]);
 
-            // Pekerja tidak punya akses dashboard -> arahkan ke halaman scan
-            $target = auth()->user()->role === 'admin' ? '/' : '/scan';
-
-            return redirect()->intended($target);
+            return redirect()->intended('/');
         }
 
         return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
@@ -64,7 +61,7 @@ class LoginController extends Controller
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => 'required|in:admin,pekerja',
+            'role' => 'required|in:admin',
         ]);
 
         User::create([
@@ -85,7 +82,7 @@ class LoginController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,'.$user->id,
-            'role' => 'required|in:admin,pekerja',
+            'role' => 'required|in:admin',
             'password' => 'nullable|string|min:6',
         ]);
 

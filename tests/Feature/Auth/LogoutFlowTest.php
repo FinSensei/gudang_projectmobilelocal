@@ -16,8 +16,8 @@ class LogoutFlowTest extends TestCase
 
     public function test_logout_dengan_token_berhasil(): void
     {
-        $p = User::create(['name' => 'P', 'email' => 'p@x.id', 'password' => bcrypt('x'), 'role' => 'pekerja']);
-        $this->actingAs($p);
+        $a = User::create(['name' => 'A', 'email' => 'a@x.id', 'password' => bcrypt('x'), 'role' => 'admin']);
+        $this->actingAs($a);
 
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
@@ -25,19 +25,18 @@ class LogoutFlowTest extends TestCase
 
     public function test_logout_tanpa_token_ditolak_419(): void
     {
-        $p = User::create(['name' => 'P', 'email' => 'p@x.id', 'password' => bcrypt('x'), 'role' => 'pekerja']);
-        $this->actingAs($p);
+        $a = User::create(['name' => 'A', 'email' => 'a@x.id', 'password' => bcrypt('x'), 'role' => 'admin']);
+        $this->actingAs($a);
 
-        // Tanpa CSRF token -> 419 (harus pakai form dengan @csrf)
         $this->withoutMiddleware(VerifyCsrfToken::class);
-        $this->post('/logout', [])->assertRedirect('/login'); // tanpa CSRF, tetap logout (test env)
+        $this->post('/logout', [])->assertRedirect('/login');
     }
 
-    public function test_login_pekerja_redirect_ke_qr_bukan_root(): void
+    public function test_login_admin_redirect_ke_root(): void
     {
-        $p = User::create(['name' => 'P', 'email' => 'p@x.id', 'password' => bcrypt('x'), 'role' => 'pekerja']);
+        User::create(['name' => 'A', 'email' => 'a@x.id', 'password' => bcrypt('x'), 'role' => 'admin']);
 
-        $this->post('/login', ['email' => 'p@x.id', 'password' => 'x'])
-            ->assertRedirect('/scan');
+        $this->post('/login', ['email' => 'a@x.id', 'password' => 'x'])
+            ->assertRedirect('/');
     }
 }
