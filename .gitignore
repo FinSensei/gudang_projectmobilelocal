@@ -27,3 +27,6 @@ Thumbs.db
 # Backup DB lokal (jangan ikut repo)
 /backup/
 /backup.sh
+
+# Skrip debug/thrash lokal (jangan ikut repo)
+/_scratch/

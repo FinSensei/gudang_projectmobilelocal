@@ -1,0 +1,41 @@
+{
+  "skill": "analyze-project",
+  "mode": "read-only",
+  "project": "gudang",
+  "stack": "Laravel 12 + MySQL (Sail/Docker), Blade mobile-first",
+  "analyzed_at_utc": "2026-11-30T04:20:00Z",
+  "scope": {
+    "routes": "routes/web.php",
+    "controllers": 7,
+    "services": 4,
+    "models": 8,
+    "views": 21,
+    "migrations": 20
+  },
+  "artifacts": [
+    "analysis_outputs/SUMMARY.md",
+    "analysis_outputs/RISKS.md",
+    "analysis_outputs/status.json"
+  ],
+  "highlights": {
+    "strengths": [
+      "Transaksi + lockForUpdate (aman race antar-admin)",
+      "Clamp pengembalian + log aktivitas",
+      "Dashboard keluarMap 1 query (bukan N+1)",
+      "UI mobile-native (safe-area, touch-action, reduced-motion)"
+    ],
+    "top_risks": [
+      "Tidak ada backup otomatis",
+      "Kehilangan tidak terlacak per acara (detail per barang)",
+      "Dashboard memuat semua barang tanpa paginasi",
+      "Kamera QR butuh HTTPS/internet (CDN jsQR)"
+    ]
+  },
+  "recommended_next": [
+    "Backup otomatis 12:00 tiap 3 hari",
+    "Paginasi daftar barang & riwayat",
+    "acara_id pada detail pengembalian (traceability)",
+    "Satukan helper collapse UI"
+  ],
+  "note": "Risks bersifat heuristik, bukan bug terkonfirmasi. Tidak ada modifikasi kode."
+}
