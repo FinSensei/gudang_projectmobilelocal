@@ -46,6 +46,16 @@ class LoginController extends Controller
         return redirect('/login');
     }
 
+    /** Logout darurat via GET (mis. saat sesi nyangkut di halaman error) */
+    public function logoutGet(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/login');
+    }
+
     /** Halaman kelola user (khusus admin) */
     public function indexUsers()
     {
