@@ -245,6 +245,32 @@
       transition-duration:.001ms !important;
     }
   }
+
+  /* ===== Navigasi: desktop grid atas, HP bottom tab bar ===== */
+  .tabbar{display:none}
+  .more{display:none}
+  @media (max-width:480px){
+    .wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px))}
+    .desktop-nav{display:none !important}
+    .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+      background:color-mix(in srgb,var(--card) 90%,transparent);
+      -webkit-backdrop-filter:saturate(1.5) blur(12px);backdrop-filter:saturate(1.5) blur(12px);
+      border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom, 0px)}
+    .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      min-height:58px;font-size:11px;font-weight:600;color:var(--mut);text-decoration:none;padding:6px 2px;
+      transition:color .15s ease,background-color .15s ease}
+    .tabbar a:active{background:var(--card-3)}
+    .tb-ic{font-size:20px;line-height:1}
+    .more{display:block;position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom, 0px));z-index:31}
+    .more > summary{list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--bd);
+      border-radius:999px;padding:10px 14px;font-size:13px;font-weight:600;box-shadow:var(--shadow);
+      display:block;text-align:center}
+    .more > summary::-webkit-details-marker{display:none}
+    .more .panel{margin-top:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;
+      box-shadow:var(--shadow);padding:6px;min-width:190px;display:grid;gap:2px}
+    .more .panel a{padding:12px;border-radius:10px;font-size:15px;font-weight:600;color:var(--fg);text-decoration:none}
+    .more .panel a:active{background:var(--card-3)}
+  }
 </style>
 </head>
 <body>
@@ -270,27 +296,43 @@
 
   @auth
     @if(auth()->user()->role === 'admin')
-      <nav>
+      <nav class="desktop-nav">
         <a href="/">Beranda</a>
         <a href="/acara">Acara</a>
         <a href="/proses">Proses</a>
         <a href="/riwayat">Kembali</a>
         <a href="/restock">Stok</a>
       </nav>
-      <p class="nav-label">Lainnya</p>
-      <nav class="nav-quiet">
+      <p class="nav-label desktop-nav">Lainnya</p>
+      <nav class="nav-quiet desktop-nav">
         <a href="/kategori">Kategori</a>
+        <a href="/users">Pengguna</a>
         <a href="/log">Log</a>
         <a href="/qr">QR</a>
-        <a href="/users">Pengguna</a>
-      </nav>
-    @else
-      <nav style="grid-template-columns:1fr">
-        <a href="/scan">Scan QR Barang</a>
       </nav>
     @endif
   @endauth
 
   @yield('content')
 </div>
+  @auth
+    @if(auth()->user()->role === 'admin')
+      <nav class="tabbar">
+        <a href="/"><span class="tb-ic">🏠</span>Beranda</a>
+        <a href="/acara"><span class="tb-ic">📅</span>Acara</a>
+        <a href="/proses"><span class="tb-ic">📦</span>Proses</a>
+        <a href="/riwayat"><span class="tb-ic">↩️</span>Kembali</a>
+        <a href="/restock"><span class="tb-ic">➕</span>Stok</a>
+      </nav>
+      <details class="more">
+        <summary>Lainnya</summary>
+        <div class="panel">
+          <a href="/kategori">Kategori</a>
+          <a href="/users">Pengguna</a>
+          <a href="/log">Log</a>
+          <a href="/qr">QR</a>
+        </div>
+      </details>
+    @endif
+  @endauth
 </body>
