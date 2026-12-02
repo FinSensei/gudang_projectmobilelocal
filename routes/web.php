@@ -28,6 +28,7 @@ Route::middleware('guest')->group(function () {
 // ---------- Login wajib ----------
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    Route::get('/logout', [LoginController::class, 'logoutGet'])->name('logout.get');
 
     // ---------- Khusus admin ----------
     Route::middleware('role:admin')->group(function () {
