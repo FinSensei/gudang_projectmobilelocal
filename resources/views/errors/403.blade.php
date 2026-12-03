@@ -30,7 +30,7 @@
   .ic{width:54px;height:54px;border-radius:15px;background:var(--red-bg);color:var(--red);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;margin-bottom:14px}
   h1{font-size:20px;margin:0 0 6px}
   p{font-size:15px;color:var(--mut);margin:0 0 18px;line-height:1.5}
-  a.btn{display:block;text-align:center;text-decoration:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;
+  button.btn{display:block;width:100%;border:0;cursor:pointer;text-align:center;text-decoration:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;
     background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;touch-action:manipulation}
   a.sec{display:block;text-align:center;text-decoration:none;border-radius:14px;padding:13px;font-size:15px;font-weight:600;
     color:var(--ink);border:1px solid var(--bd);margin-top:10px}
@@ -41,7 +41,10 @@
     <div class="ic">403</div>
     <h1>Tidak ada akses</h1>
     <p>Akun yang sedang masuk tidak punya izin untuk halaman ini. Keluar lalu masuk sebagai admin.</p>
-    <a class="btn" href="/logout">Keluar</a>
+    <form method="POST" action="/logout" style="margin:0">
+      @csrf
+      <button type="submit" class="btn">Keluar</button>
+    </form>
     <a class="sec" href="/login">Ke halaman masuk</a>
   </div>
 </body>

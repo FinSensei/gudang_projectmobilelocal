@@ -82,7 +82,7 @@ class CheckoutService
     {
         DB::transaction(function () use ($acara, $items) {
             foreach ($items as $it) {
-                $b = Barang::findOrFail($it['barang_id']);
+                $b = Barang::whereKey($it['barang_id'])->lockForUpdate()->firstOrFail();
                 if ($b->stok_baik < $it['jumlah']) {
                     throw new \RuntimeException("Stok {$b->nama_barang} tidak cukup (baik {$b->stok_baik}).");
                 }

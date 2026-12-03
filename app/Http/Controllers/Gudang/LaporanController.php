@@ -18,7 +18,7 @@ class LaporanController extends Controller
     // ---------- Kategori ----------
     public function kategoriIndex()
     {
-        $kategori = Kategori::orderBy('nama_kategori')->get();
+        $kategori = Kategori::orderBy('nama_kategori')->paginate(20)->withQueryString();
 
         return view('gudang.kategori', compact('kategori'));
     }
@@ -64,6 +64,7 @@ class LaporanController extends Controller
         $sampai = $request->input('sampai');
         $acaraId = $request->input('acara_id');
         $pj = $request->input('pj');
+        $q = trim((string) $request->query('q', ''));
 
         if ($dari) {
             $query->whereDate('tanggal_pulang', '>=', $dari);
@@ -77,6 +78,13 @@ class LaporanController extends Controller
         if ($pj) {
             $query->whereHas('acara', fn ($sub) => $sub->where('penanggung_jawab', $pj));
         }
+        if ($q !== '') {
+            // Bungkus OR dalam satu grup WHERE agar tidak membobol filter tanggal/PJ
+            $query->where(function ($sub) use ($q) {
+                $sub->whereHas('acara', fn ($a) => $a->where('nama_acara', 'like', "%{$q}%"))
+                    ->orWhereHas('detailPengembalian.barang', fn ($b) => $b->where('nama_barang', 'like', "%{$q}%"));
+            });
+        }
 
         return $query;
     }
@@ -86,12 +94,7 @@ class LaporanController extends Controller
         $q = $request->query('q');
 
         $pengembalian = $this->applyTanggalFilter(
-            Pengembalian::with(['acara', 'detailPengembalian.barang'])
-                ->when($q, function ($query) use ($q) {
-                    $query->whereHas('acara', fn ($sub) => $sub->where('nama_acara', 'like', "%{$q}%"))
-                        ->orWhereHas('detailPengembalian.barang', fn ($sub) => $sub->where('nama_barang', 'like', "%{$q}%"));
-                })
-                ->orderByDesc('id'),
+            Pengembalian::with(['acara', 'detailPengembalian.barang'])->orderByDesc('id'),
             $request
         )->paginate(20)->withQueryString();
 
@@ -161,7 +164,7 @@ class LaporanController extends Controller
 
     public function log()
     {
-        $log = LogAktivitas::orderByDesc('id')->limit(LogAktivitas::MAX_ROWS)->get();
+        $log = LogAktivitas::orderByDesc('id')->paginate(30)->withQueryString();
 
         return view('gudang.log', compact('log'));
     }

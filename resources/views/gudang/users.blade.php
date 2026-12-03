@@ -86,4 +86,5 @@ function toggle(id){
   el.style.display = (el.style.display === 'none') ? 'block' : 'none';
 }
 </script>
+  <div style="margin-top:10px">{{ $users->links() }}</div>
 @endsection

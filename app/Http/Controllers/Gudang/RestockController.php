@@ -30,13 +30,17 @@ class RestockController extends Controller
         ]);
 
         if (! empty($data['barang_id'])) {
-            $b = Barang::findOrFail($data['barang_id']);
-            $b->stok_total += $data['jumlah'];
-            $b->stok_baik += $data['jumlah'];
-            $b->save();
-            LogAktivitas::create(['aksi' => 'restock', 'entitas' => 'barang', 'keterangan' => "{$b->nama_barang} +{$data['jumlah']}"]);
+            $nama = DB::transaction(function () use ($data) {
+                $b = Barang::whereKey($data['barang_id'])->lockForUpdate()->firstOrFail();
+                $b->stok_total += $data['jumlah'];
+                $b->stok_baik += $data['jumlah'];
+                $b->save();
+                LogAktivitas::create(['aksi' => 'restock', 'entitas' => 'barang', 'keterangan' => "{$b->nama_barang} +{$data['jumlah']}"]);
 
-            return back()->with('ok', "Stok {$b->nama_barang} +{$data['jumlah']}");
+                return $b->nama_barang;
+            });
+
+            return back()->with('ok', "Stok {$nama} +{$data['jumlah']}");
         }
 
         if (! empty($data['nama_baru'])) {
@@ -67,33 +71,6 @@ class RestockController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        $b = Barang::findOrFail($data['barang_id']);
-
-        $dipesan = app(StokService::class)->jumlahDipesan($b->id);
-
-        // Barang yang sudah dipesan di reservasi tidak boleh ditandai hilang —
-        // nanti reservasinya tidak bisa dipenuhi.
-        if ($data['jenis'] === 'hilang' && $dipesan > 0) {
-            return back()
-                ->withErrors(['jumlah' => "{$b->nama_barang} sedang dipesan/dipakai {$dipesan}. Tidak bisa ditandai hilang."])
-                ->withInput();
-        }
-
-        // Rusak juga mengurangi stok baik: jangan sampai sisa baik kurang dari
-        // yang sudah dipesan di reservasi.
-        $sisaSetelahRusak = (int) $b->stok_baik - (int) $data['jumlah'];
-        if ($data['jenis'] === 'rusak' && $sisaSetelahRusak < $dipesan) {
-            return back()
-                ->withErrors(['jumlah' => "{$b->nama_barang} masih dipesan {$dipesan}. Stok baik hanya {$b->stok_baik}, sisa setelah rusak {$sisaSetelahRusak}."])
-                ->withInput();
-        }
-
-        if ($b->stok_baik < $data['jumlah']) {
-            return back()
-                ->withErrors(['jumlah' => "Stok baik {$b->nama_barang} hanya {$b->stok_baik}."])
-                ->withInput();
-        }
-
         // Rusak wajib pilih tingkat; hilang tidak perlu
         if ($data['jenis'] === 'rusak' && empty($data['tingkat'])) {
             return back()
@@ -101,33 +78,61 @@ class RestockController extends Controller
                 ->withInput();
         }
 
-        $b->stok_baik -= $data['jumlah'];
+        $hasil = DB::transaction(function () use ($data) {
+            $b = Barang::whereKey($data['barang_id'])->lockForUpdate()->firstOrFail();
+            $dipesan = app(StokService::class)->jumlahDipesan($b->id);
 
-        if ($data['jenis'] === 'hilang') {
-            // Barang hilang: tidak ada di gudang, jadi total ikut turun
-            $b->stok_total -= $data['jumlah'];
-            $pesan = "{$b->nama_barang} ditandai hilang {$data['jumlah']}";
-            $aksi = 'hilang';
-        } elseif ($data['tingkat'] === 'berat') {
-            $b->stok_rusak_berat += $data['jumlah'];
-            $pesan = "{$b->nama_barang} rusak berat {$data['jumlah']}";
-            $aksi = 'rusak';
-        } else {
-            $b->stok_rusak_ringan += $data['jumlah'];
-            $pesan = "{$b->nama_barang} rusak ringan {$data['jumlah']}";
-            $aksi = 'rusak';
+            // Barang yang sudah dipesan di reservasi tidak boleh ditandai hilang —
+            // nanti reservasinya tidak bisa dipenuhi.
+            if ($data['jenis'] === 'hilang' && $dipesan > 0) {
+                return ['errors' => ['jumlah' => "{$b->nama_barang} sedang dipesan/dipakai {$dipesan}. Tidak bisa ditandai hilang."]];
+            }
+
+            // Rusak juga mengurangi stok baik: jangan sampai sisa baik kurang dari
+            // yang sudah dipesan di reservasi.
+            $sisaSetelahRusak = (int) $b->stok_baik - (int) $data['jumlah'];
+            if ($data['jenis'] === 'rusak' && $sisaSetelahRusak < $dipesan) {
+                return ['errors' => ['jumlah' => "{$b->nama_barang} masih dipesan {$dipesan}. Stok baik hanya {$b->stok_baik}, sisa setelah rusak {$sisaSetelahRusak}."]];
+            }
+
+            if ($b->stok_baik < $data['jumlah']) {
+                return ['errors' => ['jumlah' => "Stok baik {$b->nama_barang} hanya {$b->stok_baik}."]];
+            }
+
+            $b->stok_baik -= $data['jumlah'];
+
+            if ($data['jenis'] === 'hilang') {
+                // Barang hilang: tidak ada di gudang, jadi total ikut turun
+                $b->stok_total -= $data['jumlah'];
+                $pesan = "{$b->nama_barang} ditandai hilang {$data['jumlah']}";
+                $aksi = 'hilang';
+            } elseif ($data['tingkat'] === 'berat') {
+                $b->stok_rusak_berat += $data['jumlah'];
+                $pesan = "{$b->nama_barang} rusak berat {$data['jumlah']}";
+                $aksi = 'rusak';
+            } else {
+                $b->stok_rusak_ringan += $data['jumlah'];
+                $pesan = "{$b->nama_barang} rusak ringan {$data['jumlah']}";
+                $aksi = 'rusak';
+            }
+
+            $b->save();
+
+            $catatan = trim((string) ($data['keterangan'] ?? ''));
+            LogAktivitas::create([
+                'aksi' => $aksi,
+                'entitas' => 'barang',
+                'keterangan' => $catatan !== '' ? "{$pesan} — {$catatan}" : $pesan,
+            ]);
+
+            return ['ok' => $pesan];
+        });
+
+        if (isset($hasil['errors'])) {
+            return back()->withErrors($hasil['errors'])->withInput();
         }
 
-        $b->save();
-
-        $catatan = trim((string) ($data['keterangan'] ?? ''));
-        LogAktivitas::create([
-            'aksi' => $aksi,
-            'entitas' => 'barang',
-            'keterangan' => $catatan !== '' ? "{$pesan} — {$catatan}" : $pesan,
-        ]);
-
-        return back()->with('ok', $pesan);
+        return back()->with('ok', $hasil['ok']);
     }
 
     /**
@@ -174,59 +179,4 @@ class RestockController extends Controller
 
         return back()->with('ok', $pesan);
     }
-
-    // ---------- Stock opname ----------
-    public function opnameForm()
-    {
-        $barang = Barang::orderBy('nama_barang')->get();
-
-        return view('gudang.opname', compact('barang'));
-    }
-
-    public function opnameStore(Request $request)
-    {
-        $data = $request->validate([
-            'fisik' => 'required|array',
-            'fisik.*' => 'nullable|integer|min:0',
-        ]);
-
-        $diubah = 0;
-        $rincian = [];
-
-        DB::transaction(function () use ($data, &$diubah, &$rincian) {
-            foreach ($data['fisik'] as $bid => $fisik) {
-                if ($fisik === null || $fisik === '') {
-                    continue;
-                }
-                $b = Barang::whereKey($bid)->lockForUpdate()->first();
-                if (! $b) {
-                    continue;
-                }
-                $fisik = (int) $fisik;
-                $baik = (int) $b->stok_baik;
-                if ($fisik === $baik) {
-                    continue;
-                }
-                $delta = $fisik - $baik;
-                $b->stok_baik = $fisik;
-                $b->stok_total = max(0, (int) $b->stok_total + $delta);
-                $b->save();
-                $diubah++;
-                $rincian[] = $b->nama_barang.': '.($delta > 0 ? '+' : '').$delta;
-            }
-
-            if ($diubah > 0) {
-                LogAktivitas::create([
-                    'aksi' => 'opname',
-                    'entitas' => 'barang',
-                    'keterangan' => $diubah.' barang; '.implode(', ', array_slice($rincian, 0, 10)),
-                ]);
-            }
-        });
-
-        return $diubah > 0
-            ? back()->with('ok', "{$diubah} barang disesuaikan lewat opname.")
-            : back()->with('err', 'Tidak ada perubahan stok.');
-    }
-
 }

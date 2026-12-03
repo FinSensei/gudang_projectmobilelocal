@@ -24,7 +24,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="/js/jsQR.js"></script>
 <script>
 const video = document.getElementById('cam');
 const canvas = document.getElementById('canvas');
@@ -36,7 +36,11 @@ function setStatus(t){ statusEl.textContent = t; }
 
 function startCam(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    setStatus('Browser tidak mendukung kamera. Gunakan input kode manual di bawah.'); return;
+    const butuhHttps = location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+    setStatus(butuhHttps
+      ? 'Kamera web butuh HTTPS saat diakses lewat IP LAN. Gunakan input kode manual atau scan QR dari kamera HP.'
+      : 'Browser tidak mendukung kamera. Gunakan input kode manual di bawah.');
+    return;
   }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
     .then(function(s){

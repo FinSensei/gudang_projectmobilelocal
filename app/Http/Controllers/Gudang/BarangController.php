@@ -157,38 +157,55 @@ class BarangController extends Controller
 
     public function kurangi(Request $request, $id)
     {
-        $request->validate(['jumlah' => 'required|integer|min:1']);
-        $barang = Barang::findOrFail($id);
+        $data = $request->validate(['jumlah' => 'required|integer|min:1']);
+        $jumlah = (int) $data['jumlah'];
 
-        // Jangan sampai sisa baik kurang dari yang sudah dipesan di reservasi
-        $dipesan = app(StokService::class)->jumlahDipesan($barang->id);
-        $bebas = max(0, (int) $barang->stok_baik - $dipesan);
+        $hasil = DB::transaction(function () use ($id, $jumlah) {
+            $barang = Barang::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        if ($request->jumlah > $bebas) {
-            $ket = $dipesan > 0
-                ? "Sisa yang bebas hanya {$bebas} ({$dipesan} sedang dipesan)."
-                : "Stok baik {$barang->nama_barang} hanya {$barang->stok_baik}.";
+            // Jangan sampai sisa baik kurang dari yang sudah dipesan di reservasi
+            $dipesan = app(StokService::class)->jumlahDipesan($barang->id);
+            $bebas = max(0, (int) $barang->stok_baik - $dipesan);
 
-            return back()->with('err', $ket)->withInput();
+            if ($jumlah > $bebas) {
+                $ket = $dipesan > 0
+                    ? "Sisa yang bebas hanya {$bebas} ({$dipesan} sedang dipesan)."
+                    : "Stok baik {$barang->nama_barang} hanya {$barang->stok_baik}.";
+
+                return ['err' => $ket];
+            }
+
+            $barang->stok_baik -= $jumlah;
+            $barang->stok_total -= $jumlah;
+            $barang->save();
+            LogAktivitas::create(['aksi' => 'kurangi', 'entitas' => 'barang', 'keterangan' => "{$barang->nama_barang} -{$jumlah}"]);
+
+            return ['ok' => "Stok {$barang->nama_barang} dikurangi {$jumlah}."];
+        });
+
+        if (isset($hasil['err'])) {
+            return back()->with('err', $hasil['err'])->withInput();
         }
-        $barang->stok_baik -= $request->jumlah;
-        $barang->stok_total -= $request->jumlah;
-        $barang->save();
-        LogAktivitas::create(['aksi' => 'kurangi', 'entitas' => 'barang', 'keterangan' => "{$barang->nama_barang} -{$request->jumlah}"]);
 
-        return back()->with('ok', "Stok {$barang->nama_barang} dikurangi {$request->jumlah}.");
+        return back()->with('ok', $hasil['ok']);
     }
 
     public function tambah(Request $request, $id)
     {
-        $request->validate(['jumlah' => 'required|integer|min:1']);
-        $barang = Barang::findOrFail($id);
-        $barang->stok_total += $request->jumlah;
-        $barang->stok_baik += $request->jumlah;
-        $barang->save();
-        LogAktivitas::create(['aksi' => 'tambah_stok', 'entitas' => 'barang', 'keterangan' => "{$barang->nama_barang} +{$request->jumlah}"]);
+        $data = $request->validate(['jumlah' => 'required|integer|min:1']);
+        $jumlah = (int) $data['jumlah'];
 
-        return back()->with('ok', "Stok {$barang->nama_barang} +{$request->jumlah}.");
+        $nama = DB::transaction(function () use ($id, $jumlah) {
+            $barang = Barang::whereKey($id)->lockForUpdate()->firstOrFail();
+            $barang->stok_total += $jumlah;
+            $barang->stok_baik += $jumlah;
+            $barang->save();
+            LogAktivitas::create(['aksi' => 'tambah_stok', 'entitas' => 'barang', 'keterangan' => "{$barang->nama_barang} +{$jumlah}"]);
+
+            return $barang->nama_barang;
+        });
+
+        return back()->with('ok', "Stok {$nama} +{$jumlah}.");
     }
 
     public function destroy($id)

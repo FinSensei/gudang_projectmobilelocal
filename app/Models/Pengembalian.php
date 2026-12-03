@@ -33,19 +33,30 @@ class Pengembalian extends Model
     // Rincian per barang: keluar, kembali, hilang (untuk view rekap & PDF)
     public function detailRows(): array
     {
+        $this->loadMissing(['acara', 'detailPengembalian.barang']);
+
         $acaraIds = $this->acara->pluck('id')->all();
         $outMap = [];
-        DetailAcara::whereIn('acara_id', $acaraIds)->get()->each(function ($d) use (&$outMap) {
-            $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + $d->jumlah_keluar;
+        $outPerAcara = [];
+        DetailAcara::whereIn('acara_id', $acaraIds)->get()->each(function ($d) use (&$outMap, &$outPerAcara) {
+            $qty = (int) $d->jumlah_keluar;
+            $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + $qty;
+            $key = $d->acara_id.'-'.$d->barang_id;
+            $outPerAcara[$key] = ($outPerAcara[$key] ?? 0) + $qty;
         });
+
         $rows = [];
         foreach ($this->detailPengembalian as $detail) {
+            $keluar = $detail->acara_id
+                ? ($outPerAcara[$detail->acara_id.'-'.$detail->barang_id] ?? 0)
+                : ($outMap[$detail->barang_id] ?? 0);
+
             $rows[] = [
-                'barang' => $detail->barang->nama_barang,
-                'keluar' => $outMap[$detail->barang_id] ?? 0,
+                'barang' => $detail->barang?->nama_barang ?? '(barang dihapus)',
+                'keluar' => $keluar,
                 'kembali' => $detail->jumlah_kembali,
                 'hilang' => $detail->jumlah_hilang,
-                'tersedia' => $detail->barang->stok_baik,
+                'tersedia' => $detail->barang?->stok_baik ?? 0,
             ];
         }
 

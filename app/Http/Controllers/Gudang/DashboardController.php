@@ -33,11 +33,11 @@ class DashboardController extends Controller
     {
         $q = $request->query('q');
         $kategoriId = $request->query('kategori');
-        $barang = Barang::query()
+        $barang = Barang::query()->with('kategori')
             ->when($q, fn ($query) => $query->where('nama_barang', 'like', "%{$q}%"))
             ->when($kategoriId, fn ($query) => $query->where('kategori_id', $kategoriId))
             ->orderBy('nama_barang')->paginate(50)->withQueryString();
-        $acaraAktif = Acara::where('status', 'aktif')->orderByDesc('id')->get();
+        $acaraAktif = Acara::with('detailAcara')->where('status', 'aktif')->orderByDesc('id')->get();
         $kategori = Kategori::orderBy('nama_kategori')->get();
         $lowStock = Barang::where('stok_baik', '<=', 0)
             ->orWhere(function ($q) {
@@ -66,12 +66,20 @@ class DashboardController extends Controller
 
         $keluarMap = $this->keluarMap();
 
-        // Tren pemakaian: total keluar per bulan (6 bulan terakhir)
-        $trenRaw = DetailAcara::selectRaw("DATE_FORMAT(acara.tanggal, '%Y-%m') as bln, SUM(detail_acara.jumlah_keluar) as total")
+        // Tren pemakaian: total keluar per bulan (6 bulan terakhir, portabel lintas driver DB)
+        $trenRaw = [];
+        DetailAcara::select('acara.tanggal', 'detail_acara.jumlah_keluar')
             ->join('acara', 'acara.id', '=', 'detail_acara.acara_id')
             ->where('acara.status', '!=', 'batal')
             ->where('acara.tanggal', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('bln')->pluck('total', 'bln')->all();
+            ->get()
+            ->each(function ($row) use (&$trenRaw) {
+                if (! $row->tanggal) {
+                    return;
+                }
+                $bln = substr((string) $row->tanggal, 0, 7);
+                $trenRaw[$bln] = ($trenRaw[$bln] ?? 0) + (int) $row->jumlah_keluar;
+            });
         $trenBulan = [];
         for ($i = 5; $i >= 0; $i--) {
             $d = now()->startOfMonth()->subMonths($i);
@@ -83,5 +91,30 @@ class DashboardController extends Controller
             'totalHilang', 'totalKembali', 'totalKeluar', 'totalDimiliki',
             'reservasiPending', 'stokHabis', 'keluarMap', 'trenBulan'
         ));
+    }
+
+    /** Pencarian langsung barang (untuk autocomplete di beranda) */
+    public function cari(Request $request)
+    {
+        $q = trim($request->query('q', ''));
+        if (strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $barang = Barang::with('kategori')
+            ->where('nama_barang', 'like', '%' . $q . '%')
+            ->orderBy('nama_barang')
+            ->limit(10)
+            ->get();
+
+        return response()->json($barang->map(fn ($b) => [
+            'id' => $b->id,
+            'nama' => $b->nama_barang,
+            'stok_baik' => $b->stok_baik,
+            'stok_total' => $b->stok_total,
+            'lokasi' => $b->lokasi ?: '-',
+            'kode_qr' => $b->kode_qr,
+            'kategori' => $b->kategori->nama_kategori ?? '-',
+        ]));
     }
 }

@@ -255,25 +255,33 @@ class AcaraController extends Controller
     /** Batalkan acara: barang kembali ke stok, status jadi batal */
     public function batalkan($id)
     {
-        $a = Acara::with('detailAcara')->findOrFail($id);
+        $acaraId = (int) $id;
+        $namaAcara = '';
 
-        if (! in_array($a->status, ['aktif', 'reservasi'], true)) {
-            return back()->with('err', 'Hanya acara aktif atau reservasi yang bisa dibatalkan.');
-        }
+        $status = DB::transaction(function () use ($acaraId, &$namaAcara) {
+            $a = Acara::whereKey($acaraId)
+                ->lockForUpdate()
+                ->with(['detailAcara', 'pengembalian'])
+                ->firstOrFail();
 
-        DB::transaction(function () use ($a) {
+            if (! in_array($a->status, ['aktif', 'reservasi'], true)) {
+                return 'invalid_status';
+            }
+
+            $namaAcara = $a->nama_acara;
+
             // Reservasi belum memotong stok -> tidak ada yang perlu dikembalikan
             if ($a->status === 'aktif') {
-                // Ambil semua detail pengembalian untuk acara ini, grouped by barang_id
+                // Ambil semua detail pengembalian aktif untuk acara ini, grouped by barang_id
                 $kembaliMap = DetailPengembalian::whereHas('pengembalian', function ($q) use ($a) {
                     $q->whereIn('id', $a->pengembalian->pluck('id'));
                 })
-                ->select('barang_id', 'jumlah_kembali', 'jumlah_rusak_ringan', 'jumlah_rusak_berat', 'jumlah_hilang')
-                ->get()
-                ->groupBy('barang_id');
+                    ->select('barang_id', 'jumlah_kembali', 'jumlah_rusak_ringan', 'jumlah_rusak_berat', 'jumlah_hilang')
+                    ->get()
+                    ->groupBy('barang_id');
 
                 foreach ($a->detailAcara as $d) {
-                    $b = Barang::find($d->barang_id);
+                    $b = Barang::whereKey($d->barang_id)->lockForUpdate()->first();
                     if ($b) {
                         $kd = $kembaliMap[$d->barang_id] ?? collect();
                         $kembali = (int) $kd->sum('jumlah_kembali');
@@ -282,20 +290,29 @@ class AcaraController extends Controller
                         $hilang = (int) $kd->sum('jumlah_hilang');
 
                         // Hanya barang yang belum dikembalikan yang dikembalikan ke stok_baik
-                        $b->stok_baik += ($d->jumlah_keluar - $kembali);
+                        $b->stok_baik += max(0, (int) $d->jumlah_keluar - $kembali - $ringan - $berat - $hilang);
                         // Balikkan pengurangan rusak dari pengembalian
                         $b->stok_rusak_ringan = max(0, (int) $b->stok_rusak_ringan - $ringan);
                         $b->stok_rusak_berat = max(0, (int) $b->stok_rusak_berat - $berat);
+                        $b->stok_baik += ($ringan + $berat);
                         // Balikkan pengurangan hilang dari pengembalian
                         $b->stok_total += $hilang;
+                        $b->stok_baik += $hilang;
                         $b->save();
                     }
                 }
             }
+
             $a->update(['status' => 'batal']);
             LogAktivitas::create(['aksi' => 'batalkan_acara', 'entitas' => 'acara', 'keterangan' => $a->nama_acara]);
+
+            return 'ok';
         });
 
-        return back()->with('ok', "Acara {$a->nama_acara} dibatalkan, barang kembali ke stok.");
+        if ($status === 'invalid_status') {
+            return back()->with('err', 'Hanya acara aktif atau reservasi yang bisa dibatalkan.');
+        }
+
+        return back()->with('ok', "Acara {$namaAcara} dibatalkan, barang kembali ke stok.");
     }
 }

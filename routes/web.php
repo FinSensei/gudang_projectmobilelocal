@@ -28,7 +28,6 @@ Route::middleware('guest')->group(function () {
 // ---------- Login wajib ----------
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-    Route::get('/logout', [LoginController::class, 'logoutGet'])->name('logout.get');
 
     // ---------- Khusus admin ----------
     Route::middleware('role:admin')->group(function () {
@@ -37,6 +36,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/scan', [BarangController::class, 'scanPage'])->name('scanpage');
         // Dashboard
         Route::get('/', [DashboardController::class, 'index']);
+        Route::get('/cari-barang', [DashboardController::class, 'cari']);
 
         // Barang
         Route::get('/barang', [BarangController::class, 'form'])->name('barang');

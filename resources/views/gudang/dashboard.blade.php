@@ -147,7 +147,10 @@
     <a href="/stok/excel" class="btn sm sec">Unduh Excel</a>
   </div>
   <form method="GET" action="/" class="row" style="margin-bottom:14px">
-    <input name="q" value="{{ $q ?? '' }}" placeholder="Cari nama barang..." style="flex:1 1 220px;min-width:0">
+    <div style="flex:1 1 220px;min-width:0">
+      <input name="q" value="{{ $q ?? '' }}" placeholder="Cari nama barang..." style="flex:1 1 220px;min-width:0">
+      <div id="cari-hasil" class="cari-dropdown"></div>
+    </div>
     <select name="kategori" style="flex:1 1 180px;min-width:0">
       <option value="">Semua kategori</option>
       @foreach($kategori as $k)
@@ -214,5 +217,79 @@
       }
     } catch (e) {}
   });
+</script>
+
+<style>
+  .cari-dropdown{
+    margin-top:6px;border:1px solid var(--bd);border-radius:var(--r-sm);
+    background:var(--card);box-shadow:var(--shadow);
+    display:none
+  }
+  .cari-dropdown.show{display:block}
+  .cari-item{padding:10px 12px;border-bottom:1px solid var(--bd);cursor:pointer;
+    display:flex;flex-direction:column;gap:4px}
+  .cari-item:last-child{border-bottom:0}
+  .cari-item:active{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+  .cari-nama{font-weight:600;font-size:15px;color:var(--fg)}
+  .cari-meta{font-size:12px;color:var(--mut)}
+  .cari-empty{padding:10px 12px;font-size:14px;color:var(--mut);text-align:center}
+</style>
+
+<script>
+  var cariInput = document.querySelector('input[name="q"]');
+  var cariHasil = document.getElementById('cari-hasil');
+  var cariTimer = null;
+
+  if (cariInput && cariHasil) {
+    cariInput.addEventListener('input', function () {
+      clearTimeout(cariTimer);
+      var q = this.value.trim();
+      cariHasil.classList.remove('show');
+      if (q.length < 2) { return; }
+      cariTimer = setTimeout(function () {
+        fetch('/cari-barang?q=' + encodeURIComponent(q))
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            cariHasil.innerHTML = '';
+            if (!data || data.length === 0) {
+              cariHasil.innerHTML = '<div class="cari-empty">Tidak ditemukan</div>';
+              cariHasil.classList.add('show');
+              return;
+            }
+            data.forEach(function (b) {
+              var div = document.createElement('div');
+              div.className = 'cari-item';
+              div.innerHTML =
+                '<div class="cari-nama">' + escapeHtml(b.nama) + '</div>' +
+                '<div class="cari-meta">Kode: ' + escapeHtml(b.kode_qr) +
+                ' &middot; Kategori: ' + escapeHtml(b.kategori) +
+                ' &middot; Baik: ' + b.stok_baik + ' / ' + b.stok_total +
+                ' &middot; Lokasi: ' + escapeHtml(b.lokasi) + '</div>';
+              div.onclick = function () {
+                window.location.href = '/barang/' + b.id + '/edit';
+              };
+              cariHasil.appendChild(div);
+            });
+            cariHasil.classList.add('show');
+          })
+          .catch(function () {
+            cariHasil.innerHTML = '<div class="cari-empty">Gagal memuat</div>';
+            cariHasil.classList.add('show');
+          });
+      }, 250);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!cariInput.contains(e.target) && !cariHasil.contains(e.target)) {
+        cariHasil.classList.remove('show');
+      }
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
 </script>
 @endsection

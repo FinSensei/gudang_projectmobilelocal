@@ -66,7 +66,8 @@
               <label style="margin-top:8px">Keterangan kerusakan (opsional)</label>
               <input name="keterangan[{{ $a->id }}-{{ $d->barang_id }}]" maxlength="255"
                      placeholder="mis. gagang patah, penyok, hilang di acara">
-            </div>            </div>
+            </div>
+          </div>
         @endforeach
       </div>
     @endforeach

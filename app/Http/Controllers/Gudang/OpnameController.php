@@ -31,7 +31,7 @@ class OpnameController extends Controller
         DB::transaction(function () use ($data, &$adjust) {
             $op = Opname::create([
                 'tanggal' => $data['tanggal'] ?? now()->toDateString(),
-                'dicatat_oleh' => 'operator',
+                'dicatat_oleh' => auth()->user()->name ?? 'operator',
                 'catatan' => $data['catatan'] ?? null,
             ]);
 

@@ -27,4 +27,5 @@
     </ul>
   @endif
 </div>
+  <div style="margin-top:10px">{{ $kategori->links() }}</div>
 @endsection

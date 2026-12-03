@@ -29,20 +29,22 @@ class PengembalianService
         $penyesuaian = [];
 
         DB::transaction(function () use ($p, &$penyesuaian) {
-            $p->load(['acara', 'detailPengembalian']);
+            $p->load(['acara', 'detailPengembalian.barang']);
             $acaraIds = $p->acara->pluck('id')->all();
 
-            // Satu query untuk semua detail_acara (hindari N+1)
-            $keluarMap = DetailAcara::whereIn('acara_id', $acaraIds)
-                ->selectRaw('barang_id, SUM(jumlah_keluar) as total')
-                ->groupBy('barang_id')
-                ->pluck('total', 'barang_id')
-                ->map(fn ($v) => (int) $v)
-                ->all();
+            // Satu query untuk semua detail_acara (per acara+barang & agregat per barang, hindari N+1)
+            $keluarMap = [];
+            $keluarPerAcara = [];
+            DetailAcara::whereIn('acara_id', $acaraIds)->get()->each(function ($d) use (&$keluarMap, &$keluarPerAcara) {
+                $qty = (int) $d->jumlah_keluar;
+                $keluarMap[$d->barang_id] = ($keluarMap[$d->barang_id] ?? 0) + $qty;
+                $key = $d->acara_id.'-'.$d->barang_id;
+                $keluarPerAcara[$key] = ($keluarPerAcara[$key] ?? 0) + $qty;
+            });
 
             foreach ($p->detailPengembalian as $detail) {
                 $qtyOut = $detail->acara_id
-                    ? (int) DetailAcara::where('acara_id', $detail->acara_id)->where('barang_id', $detail->barang_id)->sum('jumlah_keluar')
+                    ? (int) ($keluarPerAcara[$detail->acara_id.'-'.$detail->barang_id] ?? 0)
                     : (int) ($keluarMap[$detail->barang_id] ?? 0);
 
                 $baik = (int) $detail->jumlah_kembali;
@@ -52,6 +54,7 @@ class PengembalianService
                 // Tidak boleh lebih banyak dari yang keluar
                 $inputAwalKembali = $baik;
                 $lebih = ($baik + $ringan + $berat) - $qtyOut;
+                $disesuaikan = $lebih > 0;
                 if ($lebih > 0) {
                     $potong = min($berat, $lebih);
                     $berat -= $potong;
@@ -65,8 +68,6 @@ class PengembalianService
                 }
 
                 $hilang = $qtyOut - ($baik + $ringan + $berat);
-
-                $disesuaikan = $lebih > 0;
 
                 $detail->jumlah_kembali = $baik;
                 $detail->jumlah_rusak_ringan = $ringan;
@@ -83,7 +84,7 @@ class PengembalianService
 
                     $penyesuaian[] = [
                         'barang_id' => $detail->barang_id,
-                        'nama_barang' => $detail->barang->nama_barang,
+                        'nama_barang' => $detail->barang?->nama_barang ?? ('Barang #'.$detail->barang_id),
                         'input_kembali' => $inputAwalKembali,
                         'dijadikan' => $baik,
                         'qty_out' => $qtyOut,

@@ -36,8 +36,9 @@
   </form>
 
   <div class="row-actions" style="margin:0 0 12px">
-    <a href="/riwayat/pdf?dari={{ $dari ?? '' }}&amp;sampai={{ $sampai ?? '' }}&amp;q={{ $q ?? '' }}&amp;pj={{ $pj ?? '' }}" class="btn sm">Unduh PDF</a>
-    <a href="/riwayat/excel?dari={{ $dari ?? '' }}&amp;sampai={{ $sampai ?? '' }}&amp;q={{ $q ?? '' }}" class="btn sm sec">Unduh Excel</a>
+    @php($qs = http_build_query(array_filter(['dari' => $dari ?? null, 'sampai' => $sampai ?? null, 'q' => $q ?? null, 'pj' => $pj ?? null], fn($v) => $v !== null && $v !== '')))
+    <a href="/riwayat/pdf{{ $qs ? '?'.$qs : '' }}" class="btn sm">Unduh PDF</a>
+    <a href="/riwayat/excel{{ $qs ? '?'.$qs : '' }}" class="btn sm sec">Unduh Excel</a>
   </div>
 
   @if($pengembalian->isEmpty())
