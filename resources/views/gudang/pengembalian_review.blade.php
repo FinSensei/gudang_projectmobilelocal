@@ -27,12 +27,13 @@
     @foreach($acara_ids as $id)
       <input type="hidden" name="acara_ids[]" value="{{ $id }}">
     @endforeach
-    @foreach($rows as $r)
-      <input type="hidden" name="kembali[{{ $r['barang_id'] }}]" value="{{ $r['kembali'] }}">
-      <input type="hidden" name="rusak_ringan[{{ $r['barang_id'] }}]" value="{{ $r['ringan'] ?? 0 }}">
-      <input type="hidden" name="rusak_berat[{{ $r['barang_id'] }}]" value="{{ $r['berat'] ?? 0 }}">
-      <input type="hidden" name="hilang[{{ $r['barang_id'] }}]" value="{{ $r['hilang'] ?? 0 }}">
-      <input type="hidden" name="keterangan[{{ $r['barang_id'] }}]" value="{{ $r['keterangan'] ?? '' }}">
+    @foreach(($rawInputs ?? $rows) as $r)
+      @php($k = $r['key'] ?? $r['barang_id'])
+      <input type="hidden" name="kembali[{{ $k }}]" value="{{ $r['kembali'] }}">
+      <input type="hidden" name="rusak_ringan[{{ $k }}]" value="{{ $r['ringan'] ?? 0 }}">
+      <input type="hidden" name="rusak_berat[{{ $k }}]" value="{{ $r['berat'] ?? 0 }}">
+      <input type="hidden" name="hilang[{{ $k }}]" value="{{ $r['hilang'] ?? 0 }}">
+      <input type="hidden" name="keterangan[{{ $k }}]" value="{{ $r['keterangan'] ?? '' }}">
     @endforeach
     <input type="hidden" name="tanggal" value="{{ $tanggal }}">
 

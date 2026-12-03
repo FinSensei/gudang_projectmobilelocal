@@ -25,22 +25,93 @@ class PengembalianController extends Controller
     /** Ringkasan hitungan pengembalian — dipakai preview & simpan. */
     private function ringkas(array $data): array
     {
+        $detailAcara = DetailAcara::with('barang')->whereIn('acara_id', $data['acara_ids'])->get();
         $outMap = [];
-        DetailAcara::whereIn('acara_id', $data['acara_ids'])->get()->each(function ($d) use (&$outMap) {
-            $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + $d->jumlah_keluar;
-        });
+        $barangMap = [];
+        foreach ($detailAcara as $d) {
+            $outMap[$d->barang_id] = ($outMap[$d->barang_id] ?? 0) + (int) $d->jumlah_keluar;
+            if ($d->barang) {
+                $barangMap[$d->barang_id] = $d->barang;
+            }
+        }
 
-        $ringanMap = $this->agregat($data, 'rusak_ringan');
-        $beratMap  = $this->agregat($data, 'rusak_berat');
-        $hilangMap = $this->agregat($data, 'hilang');
-        $ketMap    = $this->agregatKet($data, 'keterangan');
+        $allowedAcaraIds = array_map('intval', $data['acara_ids']);
+        $ringanMap = $this->agregat($data, 'rusak_ringan', $allowedAcaraIds);
+        $beratMap  = $this->agregat($data, 'rusak_berat', $allowedAcaraIds);
+        $hilangMap = $this->agregat($data, 'hilang', $allowedAcaraIds);
+        $ketMap    = $this->agregatKet($data, 'keterangan', $allowedAcaraIds);
 
-        // Ringan + berat + hilang tidak boleh melebihi jumlah keluar
+        // Validasi per (acara_id, barang_id) jika form mengirim kunci "acara_id-barang_id"
+        $lebihPerAcara = [];
+        $rawInputs = [];
+        $sisaLegacy = [];
+        foreach ($detailAcara as $d) {
+            $aid = (int) $d->acara_id;
+            $bid = (int) $d->barang_id;
+            $out = (int) $d->jumlah_keluar;
+            $key = $aid.'-'.$bid;
+
+            $hasPerAcara = array_key_exists($key, $data['rusak_ringan'] ?? [])
+                || array_key_exists($key, $data['rusak_berat'] ?? [])
+                || array_key_exists($key, $data['hilang'] ?? []);
+
+            if ($hasPerAcara) {
+                $r = (int) ($data['rusak_ringan'][$key] ?? 0);
+                $b = (int) ($data['rusak_berat'][$key] ?? 0);
+                $h = (int) ($data['hilang'][$key] ?? 0);
+                $k = trim((string) ($data['keterangan'][$key] ?? ''));
+                if ($r + $b + $h > $out) {
+                    $nama = $d->barang?->nama_barang ?? ('Barang #'.$bid);
+                    $lebihPerAcara[] = "{$nama} (isi ".($r + $b + $h).", keluar {$out})";
+                }
+            } else {
+                // Fallback untuk payload lama berbasis barang_id: distribusikan tanpa duplikasi
+                if (! isset($sisaLegacy[$bid])) {
+                    $sisaLegacy[$bid] = [
+                        'r' => (int) ($ringanMap[$bid] ?? 0),
+                        'b' => (int) ($beratMap[$bid] ?? 0),
+                        'h' => (int) ($hilangMap[$bid] ?? 0),
+                    ];
+                }
+                $kapasitas = $out;
+                $r = min($kapasitas, $sisaLegacy[$bid]['r']);
+                $sisaLegacy[$bid]['r'] -= $r;
+                $kapasitas -= $r;
+
+                $b = min($kapasitas, $sisaLegacy[$bid]['b']);
+                $sisaLegacy[$bid]['b'] -= $b;
+                $kapasitas -= $b;
+
+                $h = min($kapasitas, $sisaLegacy[$bid]['h']);
+                $sisaLegacy[$bid]['h'] -= $h;
+
+                $k = trim((string) ($ketMap[$bid] ?? ''));
+            }
+
+            $rawInputs[] = [
+                'key' => $key,
+                'acara_id' => $aid,
+                'barang_id' => $bid,
+                'keluar' => $out,
+                'kembali' => max(0, $out - $r - $b - $h),
+                'ringan' => $r,
+                'berat' => $b,
+                'hilang' => $h,
+                'keterangan' => $k !== '' ? $k : null,
+            ];
+        }
+
+        if ($lebihPerAcara) {
+            return ['error' => 'Ringan + berat + hilang melebihi jumlah keluar: '.implode(', ', $lebihPerAcara)];
+        }
+
+        // Ringan + berat + hilang total per barang juga tidak boleh melebihi jumlah keluar
         $lebih = [];
         foreach ($outMap as $bid => $out) {
             $total = ($ringanMap[$bid] ?? 0) + ($beratMap[$bid] ?? 0) + ($hilangMap[$bid] ?? 0);
             if ($total > $out) {
-                $lebih[] = Barang::find($bid)->nama_barang." (isi {$total}, keluar {$out})";
+                $nama = $barangMap[$bid]?->nama_barang ?? ('Barang #'.$bid);
+                $lebih[] = "{$nama} (isi {$total}, keluar {$out})";
             }
         }
         if ($lebih) {
@@ -49,7 +120,7 @@ class PengembalianController extends Controller
 
         $rows = [];
         foreach ($outMap as $bid => $out) {
-            $b = Barang::find($bid);
+            $b = $barangMap[$bid] ?? null;
             $ringan = (int) ($ringanMap[$bid] ?? 0);
             $berat  = (int) ($beratMap[$bid] ?? 0);
             $hilang = (int) ($hilangMap[$bid] ?? 0);
@@ -59,7 +130,7 @@ class PengembalianController extends Controller
 
             $rows[] = [
                 'barang_id' => $bid,
-                'nama' => $b->nama_barang,
+                'nama' => $b?->nama_barang ?? ('Barang #'.$bid),
                 'keluar' => $out,
                 'kembali' => $baik,
                 'ringan' => $ringan,
@@ -69,52 +140,52 @@ class PengembalianController extends Controller
             ];
         }
 
-        return ['rows' => $rows, 'outMap' => $outMap];
+        return ['rows' => $rows, 'rawInputs' => $rawInputs, 'outMap' => $outMap];
     }
 
     /** Jumlahkan satu field per barang_id; terima kunci "barang_id" maupun "acara_id-barang_id". */
-    private function agregat(array $data, string $field): array
+    private function agregat(array $data, string $field, array $allowedAcaraIds = []): array
     {
         $out = [];
         foreach (($data[$field] ?? []) as $key => $val) {
             $key = (string) $key;
             $pos = strrpos($key, '-');
-            $bid = $pos !== false ? (int) substr($key, $pos + 1) : (int) $key;
+            if ($pos !== false) {
+                $aid = (int) substr($key, 0, $pos);
+                if ($allowedAcaraIds && ! in_array($aid, $allowedAcaraIds, true)) {
+                    continue;
+                }
+                $bid = (int) substr($key, $pos + 1);
+            } else {
+                $bid = (int) $key;
+            }
             $out[$bid] = ($out[$bid] ?? 0) + (int) $val;
         }
         return $out;
     }
 
     /** Keterangan per barang_id (nilai tidak kosong, kunci terakhir menang). */
-    private function agregatKet(array $data, string $field): array
+    private function agregatKet(array $data, string $field, array $allowedAcaraIds = []): array
     {
         $out = [];
         foreach (($data[$field] ?? []) as $key => $val) {
             $key = (string) $key;
             $pos = strrpos($key, '-');
-            $bid = $pos !== false ? (int) substr($key, $pos + 1) : (int) $key;
+            if ($pos !== false) {
+                $aid = (int) substr($key, 0, $pos);
+                if ($allowedAcaraIds && ! in_array($aid, $allowedAcaraIds, true)) {
+                    continue;
+                }
+                $bid = (int) substr($key, $pos + 1);
+            } else {
+                $bid = (int) $key;
+            }
             $val = trim((string) $val);
             if ($val !== '') {
                 $out[$bid] = $val;
             }
         }
         return $out;
-    }
-
-    /** Ambil nilai field untuk (acara, barang); dukung kunci "acara-barang" atau "barang". */
-    private function nilai(array $data, string $field, int $aid, int $bid)
-    {
-        $arr = $data[$field] ?? [];
-        if (array_key_exists($aid.'-'.$bid, $arr)) {
-            return $arr[$aid.'-'.$bid];
-        }
-        if (array_key_exists($bid, $arr)) {
-            return $arr[$bid];
-        }
-        if (array_key_exists((string) $bid, $arr)) {
-            return $arr[$bid];
-        }
-        return null;
     }
 
     /** Aturan validasi bersama preview & simpan. */
@@ -153,20 +224,22 @@ class PengembalianController extends Controller
         }
 
         $rows = $ringkas['rows'];
+        $rawInputs = $ringkas['rawInputs'];
         $totalHilang = array_sum(array_column($rows, 'hilang'));
 
         return view('gudang.pengembalian_review', [
             'acara_ids' => $data['acara_ids'],
             'rows' => $rows,
+            'rawInputs' => $rawInputs,
             'totalHilang' => $totalHilang,
-            'tanggal' => $data['tanggal'] ?? now()->toDateString(),
+            'tanggal' => $request->input('tanggal') ?: now()->toDateString(),
         ]);
     }
 
     // simpan (langkah 2): panggil service
     public function store(Request $request)
     {
-        $data = $request->validate($this->aturan());
+        $data = $request->validate($this->aturan() + ['tanggal' => 'nullable|date']);
 
         // Acara yang sudah selesai tidak boleh diproses ulang
         $selesai = Acara::whereIn('id', $data['acara_ids'])->where('status', '!=', 'aktif')->exists();
@@ -180,8 +253,11 @@ class PengembalianController extends Controller
             return back()->withErrors(['rusak_ringan' => $ringkas['error']])->withInput();
         }
 
+        $penyesuaian = [];
+        $rawInputs = $ringkas['rawInputs'];
+
         try {
-            DB::transaction(function () use ($data) {
+            DB::transaction(function () use ($data, $rawInputs, &$penyesuaian) {
                 // Kunci baris acara: dua operator tidak bisa memproses acara yang sama
                 $terkunci = Acara::whereIn('id', $data['acara_ids'])->lockForUpdate()->get();
 
@@ -194,35 +270,26 @@ class PengembalianController extends Controller
 
                 $p = Pengembalian::create([
                     'tanggal_pulang' => $data['tanggal'] ?? now()->toDateString(),
-                    'dicatat_oleh' => 'operator',
+                    'dicatat_oleh' => auth()->user()?->name ?? 'operator',
                 ]);
                 $p->acara()->attach($data['acara_ids']);
 
-                $detailAcara = DetailAcara::whereIn('acara_id', $data['acara_ids'])->get();
-
                 // Kunci baris barang (cegah lost update antar-operator)
-                foreach ($detailAcara->pluck('barang_id')->unique() as $bid) {
+                foreach (collect($rawInputs)->pluck('barang_id')->unique() as $bid) {
                     Barang::whereKey($bid)->lockForUpdate()->first();
                 }
 
-                // Satu baris detail per (acara, barang) -> kehilangan terlacak per acara
-                foreach ($detailAcara as $d) {
-                    $aid = (int) $d->acara_id;
-                    $bid = (int) $d->barang_id;
-                    $out = (int) $d->jumlah_keluar;
-                    $ringan = (int) $this->nilai($data, 'rusak_ringan', $aid, $bid);
-                    $berat  = (int) $this->nilai($data, 'rusak_berat', $aid, $bid);
-                    $hilang = (int) $this->nilai($data, 'hilang', $aid, $bid);
-                    $ket    = trim((string) $this->nilai($data, 'keterangan', $aid, $bid));
+                // Satu baris detail per (acara, barang) -> kehilangan terlacak per acara tanpa duplikasi
+                foreach ($rawInputs as $item) {
                     DetailPengembalian::create([
                         'pengembalian_id' => $p->id,
-                        'barang_id' => $bid,
-                        'acara_id' => $aid,
-                        'jumlah_kembali' => max(0, $out - $ringan - $berat - $hilang),
-                        'jumlah_rusak_ringan' => $ringan,
-                        'jumlah_rusak_berat' => $berat,
-                        'jumlah_hilang' => $hilang,
-                        'keterangan' => $ket !== '' ? $ket : null,
+                        'barang_id' => $item['barang_id'],
+                        'acara_id' => $item['acara_id'],
+                        'jumlah_kembali' => $item['kembali'],
+                        'jumlah_rusak_ringan' => $item['ringan'],
+                        'jumlah_rusak_berat' => $item['berat'],
+                        'jumlah_hilang' => $item['hilang'],
+                        'keterangan' => $item['keterangan'],
                     ]);
                 }
 
@@ -235,12 +302,12 @@ class PengembalianController extends Controller
 
         // Tampilkan peringatan di layar kalau ada input yang disesuaikan otomatis
         $pesanOk = 'Pengembalian disimpan, stok diperbarui.';
-        if (!empty($penyesuaian)) {
+        if (! empty($penyesuaian)) {
             $daftar = [];
             foreach ($penyesuaian as $pen) {
                 $daftar[] = "{$pen['nama_barang']}: Anda isi kembali {$pen['input_kembali']}, tapi yang keluar cuma {$pen['qty_out']}. Kami ubah jadi {$pen['dijadikan']}.";
             }
-            $pesanOk .= ' Perhatian: ' . implode(' ', $daftar);
+            $pesanOk .= ' Perhatian: '.implode(' ', $daftar);
         }
 
         return redirect('/')->with('ok', $pesanOk);
@@ -249,17 +316,23 @@ class PengembalianController extends Controller
     /** Undo pengembalian: kembalikan stok & status acara ke aktif */
     public function undo($id)
     {
-        $p = Pengembalian::withTrashed()->with(['acara', 'detailPengembalian'])->findOrFail($id);
+        $batchId = (int) $id;
 
-        if ($p->trashed()) {
-            return back()->with('err', 'Pengembalian ini sudah dibatalkan.');
-        }
+        $status = DB::transaction(function () use ($batchId) {
+            $p = Pengembalian::withTrashed()
+                ->whereKey($batchId)
+                ->lockForUpdate()
+                ->with(['acara', 'detailPengembalian'])
+                ->firstOrFail();
 
-        DB::transaction(function () use ($p) {
+            if ($p->trashed()) {
+                return 'already_trashed';
+            }
+
             $acaraIds = $p->acara->pluck('id')->all();
 
             foreach ($p->detailPengembalian as $detail) {
-                $b = Barang::find($detail->barang_id);
+                $b = Barang::whereKey($detail->barang_id)->lockForUpdate()->first();
                 if ($b) {
                     // Batalkan efek: barang yang tadinya masuk harus dikeluarkan lagi
                     $b->stok_baik = max(0, (int) $b->stok_baik - (int) $detail->jumlah_kembali);
@@ -274,8 +347,14 @@ class PengembalianController extends Controller
             Acara::whereIn('id', $acaraIds)->update(['status' => 'aktif']);
             $p->delete(); // soft delete
             LogAktivitas::create(['aksi' => 'undo_pengembalian', 'entitas' => 'pengembalian', 'keterangan' => 'batch #'.$p->id]);
+
+            return 'ok';
         });
 
-        return back()->with('ok', "Pengembalian batch #{$p->id} dibatalkan, stok dikembalikan.");
+        if ($status === 'already_trashed') {
+            return back()->with('err', 'Pengembalian ini sudah dibatalkan.');
+        }
+
+        return back()->with('ok', "Pengembalian batch #{$batchId} dibatalkan, stok dikembalikan.");
     }
 }

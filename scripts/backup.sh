@@ -1,6 +1,6 @@
 #!/bin/bash
 # Backup database gudang.
-#   bash /home/arfin/gudang/backup.sh <timestamp> [folder_tujuan]
+#   bash /home/arfin/gudang/scripts/backup.sh <timestamp> [folder_tujuan]
 # Default folder: /mnt/d/Backup Gudang  (D:\Backup Gudang)
 set -u
 

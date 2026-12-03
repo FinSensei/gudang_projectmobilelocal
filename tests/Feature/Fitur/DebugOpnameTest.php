@@ -14,12 +14,9 @@ class DebugOpnameTest extends TestCase
             'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
         $r = $this->post('/opname', ['fisik' => [$b->id => 7]]);
-        fwrite(STDERR, "\nSTATUS=".$r->status());
-        fwrite(STDERR, "\nERRORS=".json_encode(session('errors')?->all()));
-        fwrite(STDERR, "\nOKMSG=".json_encode(session('ok')));
-        fwrite(STDERR, "\nERRMSG=".json_encode(session('err')));
+        $r->assertRedirect();
+        $r->assertSessionHas('ok');
         $b->refresh();
-        fwrite(STDERR, "\nBAIK=".$b->stok_baik."\n");
-        $this->assertTrue(true);
+        $this->assertSame(7, (int) $b->stok_baik);
     }
 }
