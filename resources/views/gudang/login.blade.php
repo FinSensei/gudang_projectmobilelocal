@@ -12,17 +12,34 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Masuk</title>
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('gudang_theme');
+    if (t === 'dark' || t === 'light') {
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = t;
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
   :root{
-    --bg:#f5f6fb; --card:#ffffff; --ink:#0f172a; --mut:#5b6577; --bd:#e4e8f0;
-    --acc:#2563eb; --acc-2:#06b6d4; --acc-d:#1d4ed8;
+    --bg:#f5f6fb; --card:#ffffff; --card-2:#f7f8fc; --ink:#0f172a; --mut:#5b6577; --bd:#e4e8f0;
+    --acc:#2563eb; --acc-2:#06b6d4; --acc-d:#1d4ed8; --acc-fg:#ffffff;
     --green:#0f9d58; --green-bg:#e6f7ee; --red:#e11d48; --red-bg:#ffe8ee;
     --shadow:0 12px 40px rgba(16,24,40,.10);
   }
+  :root[data-theme="dark"]{
+    --bg:#0a0f1e; --card:#121a2c; --card-2:#182134; --ink:#e7ecf7; --mut:#93a0b8; --bd:#243049;
+    --acc:#60a5fa; --acc-2:#22d3ee; --acc-d:#3b82f6; --acc-fg:#0a0f1e;
+    --green:#34d399; --green-bg:#0f2e22; --red:#fb7185; --red-bg:#3a1220;
+    --shadow:0 18px 50px rgba(0,0,0,.5);
+  }
   @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0a0f1e; --card:#121a2c; --ink:#e7ecf7; --mut:#93a0b8; --bd:#243049;
-      --acc:#60a5fa; --acc-2:#22d3ee; --acc-d:#3b82f6;
+    :root:not([data-theme="light"]){
+      --bg:#0a0f1e; --card:#121a2c; --card-2:#182134; --ink:#e7ecf7; --mut:#93a0b8; --bd:#243049;
+      --acc:#60a5fa; --acc-2:#22d3ee; --acc-d:#3b82f6; --acc-fg:#0a0f1e;
       --green:#34d399; --green-bg:#0f2e22; --red:#fb7185; --red-bg:#3a1220;
       --shadow:0 18px 50px rgba(0,0,0,.5);
     }
@@ -82,16 +99,41 @@
 
   @media (hover:hover) and (pointer:fine){
     button:hover{filter:brightness(1.05)}
+    .theme-switch:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--bd));filter:none}
   }
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
   }
+  .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .theme-switch{width:auto;min-height:36px;margin:0;padding:4px 8px 4px 5px;border-radius:999px;
+    background:var(--card-2);color:var(--ink);border:1px solid var(--bd);box-shadow:none;
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1}
+  .theme-track{position:relative;width:36px;height:20px;border-radius:999px;background:var(--bd);flex-shrink:0;transition:background-color .18s ease}
+  .theme-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;transition:transform .18s ease, background-color .18s ease}
+  .theme-thumb svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .theme-switch .ic-moon{display:none}
+  .theme-switch[aria-checked="true"] .theme-track{background:var(--acc)}
+  .theme-switch[aria-checked="true"] .theme-thumb{transform:translateX(16px);background:var(--acc-fg);color:var(--acc)}
+  .theme-switch[aria-checked="true"] .ic-sun{display:none}
+  .theme-switch[aria-checked="true"] .ic-moon{display:block}
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="brand" aria-hidden="true">
-    <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+  <div class="card-top">
+    <div class="brand" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+    </div>
+    <button type="button" id="theme-switch" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti tema gelap atau terang">
+      <span class="theme-track" aria-hidden="true">
+        <span class="theme-thumb">
+          <svg class="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="ic-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+      </span>
+      <span id="theme-label">Terang</span>
+    </button>
   </div>
   <h1>Gudang</h1>
   <p class="sub">Masuk untuk mengelola data gudang.</p>
@@ -115,5 +157,31 @@
     <button type="submit">Masuk</button>
   </form>
 </div>
+<script>
+(function(){
+  var btn = document.getElementById('theme-switch');
+  var lbl = document.getElementById('theme-label');
+  if (!btn) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function currentTheme() {
+    var d = document.documentElement.dataset.theme;
+    if (d === 'dark' || d === 'light') return d;
+    return (mq && mq.matches) ? 'dark' : 'light';
+  }
+  function sync(theme) {
+    var isDark = theme === 'dark';
+    btn.setAttribute('aria-checked', isDark ? 'true' : 'false');
+    if (lbl) lbl.textContent = isDark ? 'Gelap' : 'Terang';
+  }
+  sync(currentTheme());
+  btn.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+    try { localStorage.setItem('gudang_theme', next); } catch (e) {}
+    sync(next);
+  });
+})();
+</script>
 </body>
 </html>

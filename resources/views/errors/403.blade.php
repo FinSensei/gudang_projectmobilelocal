@@ -7,9 +7,21 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0f1e">
 <meta name="color-scheme" content="light dark">
 <title>Tidak ada akses</title>
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('gudang_theme');
+    if (t === 'dark' || t === 'light') {
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = t;
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
   :root{--bg:#f5f6fb;--card:#fff;--ink:#0f172a;--mut:#5b6577;--bd:#e4e8f0;--acc:#2563eb;--acc-2:#06b6d4;--red:#e11d48;--red-bg:#ffe8ee}
-  @media (prefers-color-scheme: dark){:root{--bg:#0a0f1e;--card:#121a2c;--ink:#e7ecf7;--mut:#93a0b8;--bd:#243049;--acc:#60a5fa;--acc-2:#22d3ee;--red:#fb7185;--red-bg:#3a1220}}
+  :root[data-theme="dark"]{--bg:#0a0f1e;--card:#121a2c;--ink:#e7ecf7;--mut:#93a0b8;--bd:#243049;--acc:#60a5fa;--acc-2:#22d3ee;--red:#fb7185;--red-bg:#3a1220}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0a0f1e;--card:#121a2c;--ink:#e7ecf7;--mut:#93a0b8;--bd:#243049;--acc:#60a5fa;--acc-2:#22d3ee;--red:#fb7185;--red-bg:#3a1220}}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
     display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:20px;

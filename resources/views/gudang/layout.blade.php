@@ -13,6 +13,17 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Gudang</title>
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('gudang_theme');
+    if (t === 'dark' || t === 'light') {
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = t;
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
   :root{
     --bg:#f5f6fb; --bg-2:#eef1f8;
@@ -27,8 +38,20 @@
     --shadow-sm:0 1px 2px rgba(16,24,40,.06);
     --r:18px; --r-sm:12px;
   }
+  :root[data-theme="dark"]{
+    --bg:#0a0f1e; --bg-2:#0e1526;
+    --card:#121a2c; --card-2:#182134; --card-3:#1e2a41;
+    --fg:#e7ecf7; --mut:#93a0b8; --bd:#243049;
+    --acc:#60a5fa; --acc-2:#22d3ee; --acc-d:#3b82f6; --acc-fg:#0a0f1e;
+    --green:#34d399; --green-bg:#0f2e22;
+    --amber:#fbbf24; --amber-bg:#33260a;
+    --red:#fb7185;  --red-bg:#3a1220;
+    --blue:#60a5fa; --blue-bg:#122340;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.45);
+    --shadow-sm:0 1px 2px rgba(0,0,0,.45);
+  }
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme="light"]){
       --bg:#0a0f1e; --bg-2:#0e1526;
       --card:#121a2c; --card-2:#182134; --card-3:#1e2a41;
       --fg:#e7ecf7; --mut:#93a0b8; --bd:#243049;
@@ -284,23 +307,84 @@
     .more:not([open]) .panel{display:none !important}
     .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))}
   }
+  .theme-switch{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:36px;margin:0;padding:4px 8px 4px 5px;
+    border-radius:999px;background:var(--card-2);color:var(--fg);border:1px solid var(--bd);box-shadow:none;
+    font-size:12px;font-weight:600;line-height:1}
+  .theme-switch:active{background:var(--card-3)}
+  .theme-track{position:relative;width:36px;height:20px;border-radius:999px;background:var(--bd);flex-shrink:0;
+    transition:background-color .18s ease}
+  .theme-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);
+    transition:transform .18s ease, background-color .18s ease}
+  .theme-thumb svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .theme-switch .ic-moon{display:none}
+  .theme-switch[aria-checked="true"] .theme-track{background:var(--acc)}
+  .theme-switch[aria-checked="true"] .theme-thumb{transform:translateX(16px);background:var(--acc-fg);color:var(--acc)}
+  .theme-switch[aria-checked="true"] .ic-sun{display:none}
+  .theme-switch[aria-checked="true"] .ic-moon{display:block}
+  @media (hover: hover) and (pointer: fine){
+    .theme-switch:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--bd));filter:none}
+  }
+  @media (max-width:380px){
+    .theme-label{display:none}
+  }
 </style>
 </head>
 <body>
 <header>
   <span class="title">Gudang</span>
-  @auth
-    @if(auth()->user()->role === 'admin')
-    @endif
-    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+    <button type="button" id="theme-switch" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti tema gelap atau terang">
+      <span class="theme-track" aria-hidden="true">
+        <span class="theme-thumb">
+          <svg class="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="ic-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </span>
+      </span>
+      <span class="theme-label" id="theme-label">Terang</span>
+    </button>
+    @auth
+      @if(auth()->user()->role === 'admin')
+      @endif
       <span style="font-size:13px;color:var(--mut)">{{ auth()->user()->name }}</span>
       <form method="POST" action="/logout" style="margin:0">
         @csrf
         <button type="submit" class="sec" style="min-height:36px;margin:0;width:auto;padding:8px 12px;font-size:13px">Keluar</button>
       </form>
-    </div>
-  @endauth
+    @endauth
+  </div>
 </header>
+<script>
+(function(){
+  var btn = document.getElementById('theme-switch');
+  var lbl = document.getElementById('theme-label');
+  if (!btn) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function currentTheme() {
+    var d = document.documentElement.dataset.theme;
+    if (d === 'dark' || d === 'light') return d;
+    return (mq && mq.matches) ? 'dark' : 'light';
+  }
+  function sync(theme) {
+    var isDark = theme === 'dark';
+    btn.setAttribute('aria-checked', isDark ? 'true' : 'false');
+    if (lbl) lbl.textContent = isDark ? 'Gelap' : 'Terang';
+  }
+  sync(currentTheme());
+  btn.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+    try { localStorage.setItem('gudang_theme', next); } catch (e) {}
+    sync(next);
+  });
+  if (mq && mq.addEventListener) {
+    mq.addEventListener('change', function () {
+      if (!document.documentElement.dataset.theme) sync(currentTheme());
+    });
+  }
+})();
+</script>
 <div class="wrap">
   @if(session('ok'))<div class="msg ok">{{ session('ok') }}</div>@endif
   @if(session('err'))<div class="msg err">{{ session('err') }}</div>@endif
