@@ -140,4 +140,18 @@ class StokUIRevampTest extends TestCase
         $this->assertStringContainsString('Total barang hilang', $html);
         $this->assertStringContainsString('>2<', $html, '2 unit hilang tampil di ringkasan');
     }
+
+    public function test_restock_punya_ikon_pembeda_dan_navigasi_mobile(): void
+    {
+        $this->b('1', 10, 10);
+
+        $html = $this->get('/restock')->assertOk()->getContent();
+
+        $this->assertStringContainsString('stok-jumps', $html);
+        $this->assertStringContainsString('sec-ic green', $html);
+        $this->assertStringContainsString('sec-ic blue', $html);
+        $this->assertStringContainsString('Barang lama', $html);
+        $this->assertStringContainsString('Belum terdaftar', $html);
+        $this->assertStringContainsString('item-grid', $html);
+    }
 }
