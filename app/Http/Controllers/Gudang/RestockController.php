@@ -24,7 +24,7 @@ class RestockController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'barang_id' => 'nullable|exists:barang,id',
+            'barang_id' => 'nullable|exists:barang,id,deleted_at,NULL',
             'nama_baru' => 'nullable|string|max:100',
             'jumlah' => 'required|integer|min:1',
         ]);
@@ -64,7 +64,7 @@ class RestockController extends Controller
     public function rusak(Request $request)
     {
         $data = $request->validate([
-            'barang_id' => 'required|exists:barang,id',
+            'barang_id' => 'required|exists:barang,id,deleted_at,NULL',
             'jumlah' => 'required|integer|min:1',
             'jenis' => 'required|in:rusak,hilang',
             'tingkat' => 'nullable|in:ringan,berat',
@@ -153,18 +153,29 @@ class RestockController extends Controller
 
         $diperbaiki = 0;
 
-        Barang::orderBy('id')->get()->each(function ($b) use ($keluarMap, &$diperbaiki) {
-            $keluar = (int) ($keluarMap[$b->id] ?? 0);
-            $baru = (int) $b->stok_baik
-                  + (int) $b->stok_rusak_ringan
-                  + (int) $b->stok_rusak_berat
-                  + $keluar;
+        DB::transaction(function () use ($keluarMap, &$diperbaiki) {
+            Barang::orderBy('id')->get()->each(function ($b) use ($keluarMap, &$diperbaiki) {
+                $keluar = (int) ($keluarMap[$b->id] ?? 0);
 
-            if ((int) $b->stok_total !== $baru) {
-                $b->stok_total = $baru;
-                $b->save();
-                $diperbaiki++;
-            }
+                // Baca ulang baris DI BAWAH KUNCI, lalu hitung dari nilai terkunci.
+                // Menghitung dari $b (hasil get() tanpa lock) akan menimpa perubahan
+                // yang di-commit proses lain di antara dua pembacaan (lost update).
+                $locked = Barang::whereKey($b->id)->lockForUpdate()->first();
+                if ($locked === null) {
+                    return;
+                }
+
+                $baru = (int) $locked->stok_baik
+                      + (int) $locked->stok_rusak_ringan
+                      + (int) $locked->stok_rusak_berat
+                      + $keluar;
+
+                if ((int) $locked->stok_total !== $baru) {
+                    $locked->stok_total = $baru;
+                    $locked->save();
+                    $diperbaiki++;
+                }
+            });
         });
 
         LogAktivitas::create([

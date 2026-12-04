@@ -17,7 +17,7 @@ class SimulasiRingkasanTest extends TestCase
 {
     public function test_ringkasan_kembali_tidak_melebihi_keluar(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         app(CheckoutService::class)->buat($a, [['barang_id' => $b->id, 'jumlah' => 40]]);
@@ -49,7 +49,7 @@ class SimulasiRingkasanTest extends TestCase
 
     public function test_ringkasan_keluar_tidak_menghitung_acara_batal(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $a = Acara::create(['nama_acara' => 'Batal', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         app(CheckoutService::class)->buat($a, [['barang_id' => $b->id, 'jumlah' => 30]]);
@@ -62,7 +62,7 @@ class SimulasiRingkasanTest extends TestCase
 
     public function test_ringkasan_normal_tanpa_undo(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         app(CheckoutService::class)->buat($a, [['barang_id' => $b->id, 'jumlah' => 40]]);
 

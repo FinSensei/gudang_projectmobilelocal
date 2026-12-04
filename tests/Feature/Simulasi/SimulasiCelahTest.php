@@ -24,7 +24,7 @@ class SimulasiCelahTest extends TestCase
         $this->actingAs($this->admin());
 
         $k = Kategori::create(['nama_kategori' => 'Makan']);
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         // kategori dipakai -> tidak bisa dihapus
         $this->delete("/kategori/{$k->id}")->assertRedirect();
@@ -35,7 +35,7 @@ class SimulasiCelahTest extends TestCase
     // ---------- 2. Barang di-soft-delete tidak muncul di scan QR ----------
     public function test_barang_terhapus_tidak_bisa_di_scan(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'DEL1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'DEL1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $b->delete();
 
         $this->get('/b/DEL1')->assertNotFound();
@@ -44,8 +44,8 @@ class SimulasiCelahTest extends TestCase
     // ---------- 3. Nama barang duplikat (datalist) ----------
     public function test_duplikat_nama_barang_tidak_bikin_crash(): void
     {
-        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'D1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
-        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'D2', 'stok_total' => 20, 'stok_baik' => 20, 'stok_rusak' => 0]);
+        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'D1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
+        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'D2', 'stok_total' => 20, 'stok_baik' => 20, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $this->get('/')->assertOk();
         $this->get('/barang')->assertOk();
@@ -54,7 +54,7 @@ class SimulasiCelahTest extends TestCase
     // ---------- 4. Stok 0 ----------
     public function test_barang_stok_nol_tampil_habis(): void
     {
-        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'Z1', 'stok_total' => 10, 'stok_baik' => 0, 'stok_rusak' => 0]);
+        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'Z1', 'stok_total' => 10, 'stok_baik' => 0, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $b = Barang::first();
         $this->assertSame('habis', $b->statusStok());

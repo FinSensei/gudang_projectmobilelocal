@@ -43,7 +43,7 @@ class SimulasiAksesTest extends TestCase
 
     public function test_pekerja_tidak_bisa_edit_barang(): void
     {
-        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'K', 'stok_total' => 1, 'stok_baik' => 1, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'K', 'stok_total' => 1, 'stok_baik' => 1, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $this->actingAs($this->pekerja());
         $this->get("/barang/{$b->id}/edit")->assertForbidden();
     }

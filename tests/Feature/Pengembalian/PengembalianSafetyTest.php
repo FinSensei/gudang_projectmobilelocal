@@ -12,7 +12,7 @@ class PengembalianSafetyTest extends TestCase
 {
     public function test_kembali_melebihi_keluar_di_clamp_di_db(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 50]);
 
@@ -30,7 +30,7 @@ class PengembalianSafetyTest extends TestCase
 
     public function test_pengembalian_menolak_acara_yang_sudah_selesai(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'selesai']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 10]);
 
@@ -42,7 +42,7 @@ class PengembalianSafetyTest extends TestCase
 
     public function test_pengembalian_menolak_jika_rusak_hilang_melebihi_keluar(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 50]);
 

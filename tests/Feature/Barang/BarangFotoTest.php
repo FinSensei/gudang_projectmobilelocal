@@ -13,7 +13,7 @@ class BarangFotoTest extends TestCase
     {
         return Barang::create(array_merge([
             'nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'F1',
-            'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0,
+            'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ], $attr));
     }
 

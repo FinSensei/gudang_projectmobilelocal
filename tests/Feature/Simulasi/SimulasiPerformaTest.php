@@ -19,7 +19,7 @@ class SimulasiPerformaTest extends TestCase
         // 20 kategori + 20 barang
         $k = Kategori::create(['nama_kategori' => 'Makan']);
         for ($i = 1; $i <= 20; $i++) {
-            Barang::create(['nama_barang' => "Barang $i", 'satuan' => 'pcs', 'kode_qr' => "K$i", 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+            Barang::create(['nama_barang' => "Barang $i", 'satuan' => 'pcs', 'kode_qr' => "K$i", 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         }
 
         DB::flushQueryLog();
@@ -37,7 +37,7 @@ class SimulasiPerformaTest extends TestCase
 
     public function test_riwayat_tidak_n_plus_1(): void
     {
-        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'selesai']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 5]);
 
@@ -60,7 +60,7 @@ class SimulasiPerformaTest extends TestCase
 
     public function test_scan_tidak_n_plus_1(): void
     {
-        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'SCAN1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'S', 'satuan' => 'pcs', 'kode_qr' => 'SCAN1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 5]);
 

@@ -53,8 +53,8 @@ class ExcelStokFormatTest extends TestCase
 
     public function test_baris_datanya_mengurut_dari_no_1(): void
     {
-        Barang::create(['nama_barang' => 'A', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'stok_total' => 5, 'stok_baik' => 5, 'stok_rusak' => 0]);
-        Barang::create(['nama_barang' => 'B', 'satuan' => 'pcs', 'kode_qr' => 'K2', 'stok_total' => 6, 'stok_baik' => 6, 'stok_rusak' => 0]);
+        Barang::create(['nama_barang' => 'A', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'stok_total' => 5, 'stok_baik' => 5, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
+        Barang::create(['nama_barang' => 'B', 'satuan' => 'pcs', 'kode_qr' => 'K2', 'stok_total' => 6, 'stok_baik' => 6, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $rows = $this->loadRows($this->get('/stok/excel'));
 

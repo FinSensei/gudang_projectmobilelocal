@@ -22,3 +22,9 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Direktori kerja
 WORKDIR /var/www
+
+# Jalankan container sebagai user non-root (bukan root)
+RUN groupadd --gid 1000 appgroup \
+    && useradd --uid 1000 --gid appgroup --create-home --shell /bin/bash appuser \
+    && chown -R appuser:appgroup /var/www
+USER appuser

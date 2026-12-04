@@ -41,7 +41,7 @@ class SimulasiFormTest extends TestCase
 
     public function test_return_kedua_kali_ditolak_karena_acara_sudah_selesai(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 40]);
 
@@ -65,7 +65,7 @@ class SimulasiFormTest extends TestCase
 
     public function test_kembali_kosong_berarti_semua_hilang(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 40]);
         $b->update(['stok_baik' => 60]);

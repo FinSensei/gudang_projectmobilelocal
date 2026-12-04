@@ -17,7 +17,7 @@ class PengembalianServiceTest extends TestCase
         // stok_baik 350 = 1000 - 300(A) - 200(B) - 150(C)  → checkout sudah terjadi
         $sendok = Barang::create([
             'nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'SENDOK1',
-            'stok_total' => 1000, 'stok_baik' => 350, 'stok_rusak' => 0,
+            'stok_total' => 1000, 'stok_baik' => 350, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $a = Acara::create(['nama_acara' => 'A', 'status' => 'aktif']);

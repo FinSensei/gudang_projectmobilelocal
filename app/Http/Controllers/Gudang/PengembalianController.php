@@ -193,7 +193,7 @@ class PengembalianController extends Controller
     {
         return [
             'acara_ids' => 'required|array|min:1',
-            'acara_ids.*' => 'exists:acara,id',
+            'acara_ids.*' => 'exists:acara,id,deleted_at,NULL',
             'kembali' => 'nullable|array',   // baik dihitung otomatis
             'kembali.*' => 'nullable|integer|min:0',
             'rusak_ringan' => 'nullable|array',
@@ -331,10 +331,20 @@ class PengembalianController extends Controller
 
             $acaraIds = $p->acara->pluck('id')->all();
 
+            // Guard: acara yang sudah 'batal' tidak boleh di-undo — stoknya sudah
+            // dikembalikan oleh batalkan(), sehingga undo akan memotong stok dobel.
+            // Acara 'selesai' tetap boleh di-undo (alur normal: kembali lalu undo).
+            if ($p->acara->contains(fn ($a) => $a->status === 'batal')) {
+                return 'acara_batal';
+            }
+
             foreach ($p->detailPengembalian as $detail) {
                 $b = Barang::whereKey($detail->barang_id)->lockForUpdate()->first();
                 if ($b) {
                     // Batalkan efek: barang yang tadinya masuk harus dikeluarkan lagi
+                    // CATATAN: aturan reversal baik/ringan/berat/hilang di sini WAJIB
+                    // sinkron dengan AcaraController::batalkan() dan
+                    // PengembalianService::hitung(). Ubah ketiganya bila salah satu berubah.
                     $b->stok_baik = max(0, (int) $b->stok_baik - (int) $detail->jumlah_kembali);
                     $b->stok_rusak_ringan = max(0, (int) $b->stok_rusak_ringan - (int) $detail->jumlah_rusak_ringan);
                     $b->stok_rusak_berat = max(0, (int) $b->stok_rusak_berat - (int) $detail->jumlah_rusak_berat);
@@ -344,7 +354,9 @@ class PengembalianController extends Controller
                 }
             }
 
-            Acara::whereIn('id', $acaraIds)->update(['status' => 'aktif']);
+            Acara::whereIn('id', $acaraIds)
+                ->where('status', '!=', 'batal')
+                ->update(['status' => 'aktif']);
             $p->delete(); // soft delete
             LogAktivitas::create(['aksi' => 'undo_pengembalian', 'entitas' => 'pengembalian', 'keterangan' => 'batch #'.$p->id]);
 
@@ -353,6 +365,10 @@ class PengembalianController extends Controller
 
         if ($status === 'already_trashed') {
             return back()->with('err', 'Pengembalian ini sudah dibatalkan.');
+        }
+
+        if ($status === 'acara_batal') {
+            return back()->with('err', 'Acara sudah dibatalkan/selesai. Pengembalian tidak bisa di-undo.');
         }
 
         return back()->with('ok', "Pengembalian batch #{$batchId} dibatalkan, stok dikembalikan.");

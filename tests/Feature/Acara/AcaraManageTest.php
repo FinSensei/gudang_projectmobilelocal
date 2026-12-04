@@ -11,7 +11,7 @@ class AcaraManageTest extends TestCase
 {
     public function test_batalkan_acara_mengembalikan_stok(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 40]);
 
@@ -25,7 +25,7 @@ class AcaraManageTest extends TestCase
 
     public function test_batalkan_acara_selesai_ditolak(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'selesai']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 10]);
 
@@ -36,7 +36,7 @@ class AcaraManageTest extends TestCase
 
     public function test_undo_pengembalian_mengembalikan_stok_dan_status(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 60, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 40]);
         $p = Pengembalian::create(['tanggal_pulang' => '2026-01-02', 'dicatat_oleh' => 'Petugas']);
@@ -59,7 +59,7 @@ class AcaraManageTest extends TestCase
 
     public function test_undo_pengembalian_tidak_menghapus_data(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S4', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S4', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 10]);
         $p = Pengembalian::create(['tanggal_pulang' => '2026-01-02', 'dicatat_oleh' => 'Petugas']);

@@ -94,6 +94,10 @@ class PengembalianService
                 // Perbarui stok barang langsung lewat query builder supaya
                 // selalu baca nilai terbaru dari database (hindari lost update
                 // dari model eager-loading yang mungkin stale dalam satu request).
+                //
+                // CATATAN: aturan baik/ringan/berat/hilang di blok ini WAJIB sinkron
+                // dengan AcaraController::batalkan() dan PengembalianController::undo().
+                // Ubah ketiganya bila salah satu berubah.
                 DB::table('barang')->where('id', $detail->barang_id)->increment('stok_baik', $baik);
                 DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_ringan', $ringan);
                 DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_berat', $berat);

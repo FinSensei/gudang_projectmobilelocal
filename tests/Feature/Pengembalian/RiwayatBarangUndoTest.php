@@ -16,7 +16,7 @@ class RiwayatBarangUndoTest extends TestCase
     {
         $b = Barang::create([
             'nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'U1',
-            'stok_total' => 100, 'stok_baik' => 90, 'stok_rusak' => 0,
+            'stok_total' => 100, 'stok_baik' => 90, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $a = Acara::create([

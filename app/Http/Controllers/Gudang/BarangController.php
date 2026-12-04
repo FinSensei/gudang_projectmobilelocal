@@ -32,38 +32,68 @@ class BarangController extends Controller
             'jumlah.*' => 'required|integer|min:0',
             'ukuran' => 'nullable|array',
             'ukuran.*' => 'nullable|string|max:50',
-            'kategori_id' => 'nullable|exists:kategori,id',
+            'kategori_id' => 'nullable|exists:kategori,id,deleted_at,NULL',
             'foto' => 'nullable|array',
             'foto.*' => 'nullable|image|max:2048',
         ]);
 
+        $n = count($data['nama']);
         $foto = $request->file('foto', []);
 
-        $n = count($data['nama']);
-        DB::transaction(function () use ($data, $foto) {
-            foreach ($data['nama'] as $i => $nama) {
-                $barang = Barang::create([
-                    'nama_barang' => $nama,
-                    'kategori_id' => $data['kategori_id'] ?? null,
-                    'satuan' => 'pcs',
-                    'ukuran' => ($data['ukuran'][$i] ?? '') !== '' ? $data['ukuran'][$i] : 'N/A',
-                    'kode_qr' => 'QR-'.strtoupper(Str::random(8)),
-                    'stok_total' => (int) $data['jumlah'][$i],
-                    'stok_baik' => (int) $data['jumlah'][$i],
-                    'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
-                ]);
+        // Panjang array harus konsisten: jumlah baris nama = jumlah baris jumlah,
+        // dan ukuran/foto (jika ada) tidak boleh lebih panjang dari nama.
+        if (count($data['jumlah']) !== $n
+            || (isset($data['ukuran']) && count($data['ukuran']) > $n)
+            || (isset($foto) && count($foto) > $n)) {
+            return back()->withErrors(['jumlah' => 'Jumlah kolom tidak sama dengan jumlah nama barang.'])->withInput();
+        }
 
-                // Foto opsional per baris — baris tanpa foto tidak menggeser baris lain
-                if (! empty($foto[$i])) {
-                    $path = $foto[$i]->store('barang', 'public');
-                    $this->compressFoto($path);
-                    $barang->foto = $path;
-                    $barang->save();
-                }
-
-                LogAktivitas::create(['aksi' => 'barang_baru', 'entitas' => 'barang', 'keterangan' => $barang->nama_barang]);
+        // Simpan & kompres semua foto DULU (di luar transaksi) agar tidak ada
+        // file yatim bila transaksi gagal. Simpan path-nya per baris.
+        $fotoPaths = [];
+        foreach ($data['nama'] as $i => $nama) {
+            if (! empty($foto[$i])) {
+                $path = $foto[$i]->store('barang', 'public');
+                $this->compressFoto($path);
+                $fotoPaths[$i] = $path;
             }
-        });
+        }
+
+        try {
+            DB::transaction(function () use ($data, $n, $fotoPaths) {
+                foreach ($data['nama'] as $i => $nama) {
+                    $barang = Barang::create([
+                        'nama_barang' => $nama,
+                        'kategori_id' => $data['kategori_id'] ?? null,
+                        'satuan' => 'pcs',
+                        'ukuran' => ($data['ukuran'][$i] ?? '') !== '' ? $data['ukuran'][$i] : 'N/A',
+                        'kode_qr' => 'QR-'.strtoupper(Str::random(8)),
+                        'stok_total' => (int) $data['jumlah'][$i],
+                        'stok_baik' => (int) $data['jumlah'][$i],
+                        'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
+                    ]);
+
+                    // Foto opsional per baris — baris tanpa foto tidak menggeser baris lain
+                    if (isset($fotoPaths[$i])) {
+                        $barang->foto = $fotoPaths[$i];
+                        $barang->save();
+                    }
+
+                    LogAktivitas::create(['aksi' => 'barang_baru', 'entitas' => 'barang', 'keterangan' => $barang->nama_barang]);
+                }
+            });
+        } catch (\Throwable $e) {
+            // Rollback file yang sudah tersimpan agar tidak ada orphan
+            foreach ($fotoPaths as $path) {
+                try {
+                    Storage::disk('public')->delete($path);
+                } catch (\Throwable $ignored) {
+                    // best-effort
+                }
+            }
+
+            throw $e;
+        }
 
         return redirect('/restock')->with('ok', "{$n} barang ditambahkan.");
     }
@@ -130,7 +160,7 @@ class BarangController extends Controller
             'satuan' => 'required|string|max:20',
             'ukuran' => 'nullable|string|max:50',
             'lokasi' => 'nullable|string|max:100',
-            'kategori_id' => 'nullable|exists:kategori,id',
+            'kategori_id' => 'nullable|exists:kategori,id,deleted_at,NULL',
             'foto' => 'nullable|image|max:2048',
             'foto_galeri' => 'nullable|image|max:2048',
         ]);
@@ -139,10 +169,8 @@ class BarangController extends Controller
 
         // Upload foto baru dari kamera ATAU galeri (salah satu)
         $fotoBaru = $request->file('foto') ?? $request->file('foto_galeri');
+        $fotoLama = $barang->foto;
         if ($fotoBaru) {
-            if ($barang->foto && Storage::disk('public')->exists($barang->foto)) {
-                Storage::disk('public')->delete($barang->foto);
-            }
             $data['foto'] = $fotoBaru->store('barang', 'public');
             $this->compressFoto($data['foto']);
         } else {
@@ -151,6 +179,11 @@ class BarangController extends Controller
 
         $barang->update($data);
         LogAktivitas::create(['aksi' => 'edit_barang', 'entitas' => 'barang', 'keterangan' => $barang->nama_barang]);
+
+        // Hapus foto lama HANYA setelah update DB sukses
+        if ($fotoBaru && $fotoLama && Storage::disk('public')->exists($fotoLama)) {
+            Storage::disk('public')->delete($fotoLama);
+        }
 
         return redirect('/')->with('ok', 'Barang diperbarui.');
     }
@@ -210,22 +243,33 @@ class BarangController extends Controller
 
     public function destroy($id)
     {
-        $barang = Barang::findOrFail($id);
-        if ($barang->stokKeluar() > 0) {
-            return back()->with('err', "Barang {$barang->nama_barang} sedang digunakan di acara aktif, tidak bisa dihapus.");
-        }
-        // Barang yang masih dipesan di reservasi juga tidak boleh dihapus
-        $dipesan = DetailAcara::where('barang_id', $barang->id)
-            ->whereHas('acara', fn ($q) => $q->where('status', 'reservasi'))
-            ->exists();
-        if ($dipesan) {
-            return back()->with('err', "Barang {$barang->nama_barang} sedang dipesan di reservasi, tidak bisa dihapus.");
-        }
-        $nama = $barang->nama_barang;
-        $barang->delete();
-        LogAktivitas::create(['aksi' => 'hapus_barang', 'entitas' => 'barang', 'keterangan' => $nama]);
+        $hasil = DB::transaction(function () use ($id) {
+            // Kunci baris agar reservasi/konfirmasi tidak menyelip di antara cek & hapus
+            $barang = Barang::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        return redirect('/')->with('ok', "Barang {$nama} dihapus.");
+            if ($barang->stokKeluar() > 0) {
+                return ['err' => "Barang {$barang->nama_barang} sedang digunakan di acara aktif, tidak bisa dihapus."];
+            }
+            // Barang yang masih dipesan di reservasi juga tidak boleh dihapus
+            $dipesan = DetailAcara::where('barang_id', $barang->id)
+                ->whereHas('acara', fn ($q) => $q->where('status', 'reservasi'))
+                ->exists();
+            if ($dipesan) {
+                return ['err' => "Barang {$barang->nama_barang} sedang dipesan di reservasi, tidak bisa dihapus."];
+            }
+
+            $nama = $barang->nama_barang;
+            $barang->delete();
+            LogAktivitas::create(['aksi' => 'hapus_barang', 'entitas' => 'barang', 'keterangan' => $nama]);
+
+            return ['ok' => $nama];
+        });
+
+        if (isset($hasil['err'])) {
+            return back()->with('err', $hasil['err']);
+        }
+
+        return redirect('/')->with('ok', "Barang {$hasil['ok']} dihapus.");
     }
 
     // ---------- Halaman QR ----------

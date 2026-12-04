@@ -47,7 +47,7 @@ class PengembalianKembaliTest extends TestCase
     // BUG #2: kembali > keluar tidak boleh menaikkan stok (hilang tidak boleh negatif)
     public function test_kembali_lebih_dari_keluar_tidak_menaikkan_stok(): void
     {
-        $sendok = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak' => 0]);
+        $sendok = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 50, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'A', 'status' => 'aktif']);
         DetailAcara::create(['acara_id' => $a->id, 'barang_id' => $sendok->id, 'jumlah_keluar' => 50]);
 

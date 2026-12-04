@@ -67,9 +67,16 @@
     sel.name = 'items[' + n + '][barang_id]';
     sel.style.flex = '2';
     sel.style.minWidth = '0';
-    sel.innerHTML = '<option value="">— pilih barang —</option>' + opsi.map(function (o) {
-      return '<option value="' + o.id + '">' + o.nama + ' (baik ' + o.baik + ')</option>';
-    }).join('');
+    const ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = '— pilih barang —';
+    sel.appendChild(ph);
+    opsi.forEach(function (o) {
+      const opt = document.createElement('option');
+      opt.value = o.id;
+      opt.textContent = o.nama + ' (baik ' + o.baik + ')';
+      sel.appendChild(opt);
+    });
 
     const inp = document.createElement('input');
     inp.type = 'number';

@@ -24,7 +24,7 @@ class ExcelRekapFormatTest extends TestCase
 
     protected function seedData(): void
     {
-        $b = Barang::create(['nama_barang' => 'Pemanas air', 'satuan' => 'pcs', 'kode_qr' => 'P1', 'stok_total' => 50, 'stok_baik' => 50, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Pemanas air', 'satuan' => 'pcs', 'kode_qr' => 'P1', 'stok_total' => 50, 'stok_baik' => 50, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Musrembang', 'penanggung_jawab' => 'Ibu Peni', 'tanggal' => '2026-11-13', 'status' => 'selesai']);
         $a->detailAcara()->create(['barang_id' => $b->id, 'jumlah_keluar' => 10]);
         $p = Pengembalian::create(['tanggal_pulang' => '2026-11-14', 'dicatat_oleh' => 'Petugas']);

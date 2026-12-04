@@ -49,7 +49,7 @@ class RoleTanggalTest extends TestCase
     // ---------- 2. Acara tidak bisa tanggal lampau ----------
     public function test_acara_tanggal_lampau_ditolak(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'T1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'T1', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $this->post('/acara', [
             'nama_acara' => 'Acara Lama',
@@ -62,7 +62,7 @@ class RoleTanggalTest extends TestCase
 
     public function test_acara_tanggal_hari_ini_boleh(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'T2', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'T2', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $this->post('/acara', [
             'nama_acara' => 'Hari Ini',

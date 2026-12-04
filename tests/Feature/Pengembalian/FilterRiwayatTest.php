@@ -14,7 +14,7 @@ class FilterRiwayatTest extends TestCase
     {
         $b = Barang::create([
             'nama_barang' => $nama, 'satuan' => 'pcs', 'kode_qr' => 'R'.$nama,
-            'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0,
+            'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $a = Acara::create([

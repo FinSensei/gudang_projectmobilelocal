@@ -19,7 +19,7 @@ class SimulasiUndoUlangTest extends TestCase
 {
     private function b(): Barang
     {
-        return Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        return Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
     }
 
     public function test_undo_lalu_return_lagi_ringkasan_tidak_berlipat(): void

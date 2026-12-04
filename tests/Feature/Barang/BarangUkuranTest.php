@@ -19,7 +19,7 @@ class BarangUkuranTest extends TestCase
             'kode_qr' => 'S1',
             'stok_total' => 10,
             'stok_baik' => 10,
-            'stok_rusak' => 0,
+            'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $this->assertSame('21 cm', $b->fresh()->ukuran);
@@ -33,7 +33,7 @@ class BarangUkuranTest extends TestCase
             'kode_qr' => 'G1',
             'stok_total' => 5,
             'stok_baik' => 5,
-            'stok_rusak' => 0,
+            'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $this->assertSame('N/A', $b->fresh()->ukuran);
@@ -48,7 +48,7 @@ class BarangUkuranTest extends TestCase
             'kode_qr' => 'SCAN1',
             'stok_total' => 10,
             'stok_baik' => 10,
-            'stok_rusak' => 0,
+            'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $this->get('/b/SCAN1')

@@ -56,7 +56,7 @@ class UserKategoriManageTest extends TestCase
     {
         $admin = User::create(['name' => 'Admin', 'email' => 'a@x.id', 'password' => bcrypt('x'), 'role' => 'admin']);
         $k = Kategori::create(['nama_kategori' => 'Peralatan Makan']);
-        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'K1', 'kategori_id' => $k->id, 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
 
         $this->actingAs($admin);
 

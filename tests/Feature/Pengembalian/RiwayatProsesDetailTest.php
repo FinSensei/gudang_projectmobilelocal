@@ -11,7 +11,7 @@ class RiwayatProsesDetailTest extends TestCase
 {
     public function test_riwayat_list_menampilkan_tombol_detail(): void
     {
-        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $acara = Acara::create(['nama_acara' => 'Pernikahan', 'tanggal' => '2026-01-01', 'status' => 'selesai']);
         $p = Pengembalian::create(['tanggal_pulang' => '2026-01-02', 'dicatat_oleh' => 'Petugas']);
         $p->acara()->attach($acara->id);
@@ -22,7 +22,7 @@ class RiwayatProsesDetailTest extends TestCase
 
     public function test_riwayat_detail_menampilkan_rincian_barang(): void
     {
-        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $acara = Acara::create(['nama_acara' => 'Pernikahan', 'tanggal' => '2026-01-01', 'status' => 'selesai']);
         $acara->detailAcara()->create(['barang_id' => $barang->id, 'jumlah_keluar' => 50]);
         $p = Pengembalian::create(['tanggal_pulang' => '2026-01-02', 'dicatat_oleh' => 'Petugas']);
@@ -37,7 +37,7 @@ class RiwayatProsesDetailTest extends TestCase
 
     public function test_proses_detail_menampilkan_rincian_barang(): void
     {
-        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $barang->id, 'jumlah_keluar' => 30]);
 
@@ -48,7 +48,7 @@ class RiwayatProsesDetailTest extends TestCase
 
     public function test_proses_list_menampilkan_tombol_detail(): void
     {
-        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $barang = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $a = Acara::create(['nama_acara' => 'Konser', 'tanggal' => '2026-01-01', 'status' => 'aktif']);
         $a->detailAcara()->create(['barang_id' => $barang->id, 'jumlah_keluar' => 30]);
 

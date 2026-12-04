@@ -11,7 +11,7 @@ class QrPageTest extends TestCase
     {
         Barang::create([
             'nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'SENDOK1',
-            'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0,
+            'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $res = $this->get('/qr');
@@ -25,7 +25,7 @@ class QrPageTest extends TestCase
     {
         Barang::create([
             'nama_barang' => 'Gelas', 'satuan' => 'pcs', 'kode_qr' => 'GELAS1',
-            'stok_total' => 50, 'stok_baik' => 40, 'stok_rusak' => 0,
+            'stok_total' => 50, 'stok_baik' => 40, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0,
         ]);
 
         $res = $this->get('/b/GELAS1');

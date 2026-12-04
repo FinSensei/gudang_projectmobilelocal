@@ -12,7 +12,7 @@ class CheckoutServiceTest extends TestCase
 {
     public function test_checkout_mengurangi_stok_baik_dan_mencatat_detail(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S1', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $acara = Acara::create(['nama_acara' => 'A', 'status' => 'aktif']);
 
         app(CheckoutService::class)->buat($acara, [['barang_id' => $b->id, 'jumlah' => 30]]);
@@ -25,7 +25,7 @@ class CheckoutServiceTest extends TestCase
 
     public function test_checkout_menolak_jika_stok_baik_tidak_cukup(): void
     {
-        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak' => 0]);
+        $b = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S2', 'stok_total' => 10, 'stok_baik' => 10, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $acara = Acara::create(['nama_acara' => 'A', 'status' => 'aktif']);
 
         try {
@@ -42,8 +42,8 @@ class CheckoutServiceTest extends TestCase
 
     public function test_checkout_multi_item_mengurangi_tiap_barang(): void
     {
-        $a = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak' => 0]);
-        $b = Barang::create(['nama_barang' => 'Gelas', 'satuan' => 'pcs', 'kode_qr' => 'G1', 'stok_total' => 50, 'stok_baik' => 50, 'stok_rusak' => 0]);
+        $a = Barang::create(['nama_barang' => 'Sendok', 'satuan' => 'pcs', 'kode_qr' => 'S3', 'stok_total' => 100, 'stok_baik' => 100, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
+        $b = Barang::create(['nama_barang' => 'Gelas', 'satuan' => 'pcs', 'kode_qr' => 'G1', 'stok_total' => 50, 'stok_baik' => 50, 'stok_rusak_ringan' => 0, 'stok_rusak_berat' => 0]);
         $acara = Acara::create(['nama_acara' => 'A', 'status' => 'aktif']);
 
         app(CheckoutService::class)->buat($acara, [
