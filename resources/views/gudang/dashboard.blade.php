@@ -175,10 +175,10 @@
             <div class="muted">{{ $b->lokasi ?: 'tanpa lokasi' }} · baik <span class="green">{{ $b->stok_baik }}</span></div>
           </div>
           <div class="barang-body" id="barang-body-{{ $b->id }}" style="display:none">
-            <div class="aksi-barang" style="margin-top:6px">
+            <div style="margin-top:6px;display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:center;">
               <a href="/barang/{{ $b->id }}/edit" class="aksi-barang selesai">Edit</a>
               <a href="/barang/{{ $b->id }}/riwayat" class="aksi-barang selesai">Riwayat</a>
-              <form method="POST" action="/barang/{{ $b->id }}" style="display:inline;margin:0" onsubmit="return confirm('Hapus barang ini?')">
+              <form method="POST" action="/barang/{{ $b->id }}" style="margin:0" onsubmit="return confirm('Hapus barang ini?')">
                 @csrf @method('DELETE')
                 <button type="submit" class="aksi-barang rusak">Hapus</button>
               </form>
@@ -292,4 +292,65 @@
     });
   }
 </script>
+
+<style>
+  /* mobile-native: matasi overflow horizontal di daftar barang (beranda) */
+  .barang-item {
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .list li {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  @media (max-width: 480px) {
+    .barang-body > div {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      align-items: center !important;
+    }
+    .barang-body .aksi-barang {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      min-width: 0 !important;
+      width: auto !important;
+      border-radius: 8px !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      line-height: 1.2 !important;
+    }
+    .barang-body .aksi-barang a,
+    .barang-body .aksi-barang button {
+      flex: 0 0 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+      text-align: center !important;
+      padding: 8px 10px !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      border-radius: 8px !important;
+      min-height: auto !important;
+      line-height: 1.2 !important;
+    }
+    .barang-body .aksi-barang a.selesai,
+    .barang-body .aksi-barang button.selesai {
+      background: var(--green-bg) !important;
+      color: var(--green) !important;
+      border-color: transparent !important;
+    }
+    .barang-body .aksi-barang button.rusak {
+      background: var(--red-bg) !important;
+      color: var(--red) !important;
+      border-color: transparent !important;
+    }
+  }
+</style>
+
 @endsection

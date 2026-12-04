@@ -54,7 +54,7 @@ class AcaraController extends Controller
             'penanggung_jawab' => 'nullable|string|max:100',
             'tanggal' => 'nullable|date|after_or_equal:today',
             'items' => 'required|array|min:1',
-            'items.*.barang_id' => 'required|exists:barang,id',
+            'items.*.barang_id' => 'required|distinct|exists:barang,id,deleted_at,NULL',
             'items.*.jumlah' => 'required|integer|min:1',
         ]);
 
@@ -109,32 +109,41 @@ class AcaraController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $acara = Acara::with('detailAcara')->findOrFail($id);
-
-        if ($this->sudahAdaPengembalian($acara)) {
-            return back()
-                ->with('err', 'Acara sudah ada pengembalian. Tidak bisa diubah — pakai menu Stok untuk koreksi manual.')
-                ->withInput();
-        }
-
         $data = $request->validate([
             'nama_acara' => 'required|string|max:100',
             'tanggal' => 'nullable|date',
             'penanggung_jawab' => 'nullable|string|max:100',
             'items' => 'nullable|array',
-            'items.*.barang_id' => 'required|exists:barang,id',
+            'items.*.barang_id' => 'required|distinct|exists:barang,id,deleted_at,NULL',
             'items.*.jumlah' => 'required|integer|min:1',
         ]);
 
-        // Reservasi: batasi ke stok baik (belum dipotong, jadi pakai baik saat ini)
-        if ($acara->status !== 'aktif') {
-            if ($pesan = $this->cekBatasStok($data['items'] ?? [])) {
-                return back()->withErrors(['items' => $pesan])->withInput();
-            }
-        }
+        $namaAcara = '';
 
         try {
-            DB::transaction(function () use ($acara, $data) {
+            $error = DB::transaction(function () use ($id, $data, &$namaAcara) {
+                // Load DI DALAM transaksi + lockForUpdate: baseline detailAcara harus
+                // konsisten dengan baris acara yang dikunci (cegah lost update).
+                $acara = Acara::whereKey($id)
+                    ->lockForUpdate()
+                    ->with('detailAcara')
+                    ->firstOrFail();
+
+                // Re-check di dalam transaksi (TOCTOU): status pengembalian bisa
+                // berubah sejak form edit dibuka.
+                if ($this->sudahAdaPengembalian($acara)) {
+                    return 'sudah_ada_pengembalian';
+                }
+
+                $namaAcara = $acara->nama_acara;
+
+                // Reservasi: batasi ke stok baik (belum dipotong, jadi pakai baik saat ini)
+                if ($acara->status !== 'aktif') {
+                    if ($pesan = $this->cekBatasStok($data['items'] ?? [])) {
+                        return $pesan;
+                    }
+                }
+
                 $acara->nama_acara = $data['nama_acara'];
                 $acara->tanggal = $data['tanggal'] ?? $acara->tanggal;
                 $acara->penanggung_jawab = $data['penanggung_jawab'] ?? null;
@@ -195,14 +204,26 @@ class AcaraController extends Controller
                         ]);
                     }
                 }
+
+                return null;
             });
         } catch (\RuntimeException $e) {
             return back()->with('err', $e->getMessage())->withInput();
         }
 
-        LogAktivitas::create(['aksi' => 'edit_acara', 'entitas' => 'acara', 'keterangan' => $acara->nama_acara]);
+        if ($error === 'sudah_ada_pengembalian') {
+            return back()
+                ->with('err', 'Acara sudah ada pengembalian. Tidak bisa diubah — pakai menu Stok untuk koreksi manual.')
+                ->withInput();
+        }
 
-        return redirect('/proses')->with('ok', "Acara {$acara->nama_acara} diperbarui.");
+        if ($error) {
+            return back()->withErrors(['items' => $error])->withInput();
+        }
+
+        LogAktivitas::create(['aksi' => 'edit_acara', 'entitas' => 'acara', 'keterangan' => $namaAcara]);
+
+        return redirect('/proses')->with('ok', "Acara {$namaAcara} diperbarui.");
     }
 
     /** Konfirmasi reservasi: barang keluar dari gudang, stok_baik dipotong. */
@@ -290,20 +311,25 @@ class AcaraController extends Controller
                         $hilang = (int) $kd->sum('jumlah_hilang');
 
                         // Hanya barang yang belum dikembalikan yang dikembalikan ke stok_baik
+                        // CATATAN: aturan reversal baik/ringan/berat/hilang di bawah ini
+                        // WAJIB sinkron dengan PengembalianController::undo() dan
+                        // PengembalianService::hitung(). Kalau salah satu diubah,
+                        // ubah ketiganya — perubahan sepihak pernah membuat stok dobel.
                         $b->stok_baik += max(0, (int) $d->jumlah_keluar - $kembali - $ringan - $berat - $hilang);
                         // Balikkan pengurangan rusak dari pengembalian
                         $b->stok_rusak_ringan = max(0, (int) $b->stok_rusak_ringan - $ringan);
                         $b->stok_rusak_berat = max(0, (int) $b->stok_rusak_berat - $berat);
-                        $b->stok_baik += ($ringan + $berat);
                         // Balikkan pengurangan hilang dari pengembalian
                         $b->stok_total += $hilang;
-                        $b->stok_baik += $hilang;
                         $b->save();
                     }
                 }
             }
 
             $a->update(['status' => 'batal']);
+            // Soft-delete pengembalian terkait supaya 'undo' pada batch tersebut
+            // diblokir — mencegah korupsi stok akibat undo-setelah-batal.
+            $a->pengembalian->each->delete();
             LogAktivitas::create(['aksi' => 'batalkan_acara', 'entitas' => 'acara', 'keterangan' => $a->nama_acara]);
 
             return 'ok';

@@ -45,8 +45,12 @@ class OpnameController extends Controller
                 if (! $b) {
                     continue;
                 }
+                // stok_baik sudah NET terhadap barang yang keluar ke acara aktif
+                // (CheckoutService::konfirmasi menguranginya saat konfirmasi), jadi
+                // opname cukup membandingkan fisik dengan stok_baik apa adanya.
                 $sistem = (int) $b->stok_baik;
                 $selisih = $fisik - $sistem;
+
                 if ($selisih === 0) {
                     continue;
                 }
@@ -58,8 +62,9 @@ class OpnameController extends Controller
                     'selisih' => $selisih,
                 ]);
 
-                // Sesuaikan stok baik & total sebesar selisih opname
-                $b->stok_baik = max(0, $fisik);
+                // Sesuaikan stok baik sebesar selisih (tidak menimpa secara buta).
+                // stok_total disesuaikan sebesar selisih juga.
+                $b->stok_baik = max(0, $sistem + $selisih);
                 $b->stok_total = max(0, (int) $b->stok_total + $selisih);
                 $b->save();
 
