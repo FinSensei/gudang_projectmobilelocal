@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
@@ -26,33 +25,33 @@ class UserSeeder extends Seeder
                 return;
             }
 
-            User::updateOrCreate(
+            User::withTrashed()->updateOrCreate(
                 ['email' => $email],
                 [
                     'name' => 'Admin Gudang',
                     'password' => Hash::make(env('ADMIN_PASSWORD')),
                     'role' => 'admin',
+                    'deleted_at' => null,
                 ]
             );
 
             return;
         }
 
-        // Non-production: buat akun bila belum ada. Akun yang SUDAH ADA tidak
-        // ditimpa passwordnya supaya `db:seed` ulang tidak mereset kredensial.
-        if (User::where('email', $email)->exists()) {
-            return;
-        }
+        // Non-production (local/testing): selalu pastikan akun admin aktif dengan
+        // password ADMIN_PASSWORD atau default 'admin123' setiap kali seeding.
+        $password = env('ADMIN_PASSWORD') ?: 'admin123';
 
-        $password = Str::random(16);
+        User::withTrashed()->updateOrCreate(
+            ['email' => $email],
+            [
+                'name' => 'Admin Gudang',
+                'password' => Hash::make($password),
+                'role' => 'admin',
+                'deleted_at' => null,
+            ]
+        );
 
-        User::create([
-            'name' => 'Admin Gudang',
-            'email' => $email,
-            'password' => Hash::make($password),
-            'role' => 'admin',
-        ]);
-
-        $this->command?->info("Admin dibuat: {$email} / {$password}");
+        $this->command?->info("Admin siap: {$email} / {$password}");
     }
 }

@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
 
         // Only create the throwaway factory "Test User" outside production.
         // Guarded so the faker factory never runs in production environments.
-        if (app()->environment('local', 'testing')) {
+        if (app()->environment('local', 'testing') && ! User::where('email', 'test@example.com')->exists()) {
             User::factory()->create([
                 'name' => 'Test User',
                 'email' => 'test@example.com',
