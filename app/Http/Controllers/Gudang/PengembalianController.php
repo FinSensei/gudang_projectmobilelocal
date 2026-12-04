@@ -12,6 +12,7 @@ use App\Models\Pengembalian;
 use App\Services\PengembalianService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class PengembalianController extends Controller
 {
@@ -210,17 +211,21 @@ class PengembalianController extends Controller
     // preview (langkah 1): hitung dulu, belum simpan
     public function preview(Request $request)
     {
-        $data = $request->validate($this->aturan());
+        $validator = Validator::make($request->all(), $this->aturan());
+        if ($validator->fails()) {
+            return redirect('/pengembalian')->withErrors($validator)->withInput();
+        }
+        $data = $validator->validated();
 
         // Acara yang sudah selesai tidak boleh diproses ulang
         $selesai = Acara::whereIn('id', $data['acara_ids'])->where('status', '!=', 'aktif')->exists();
         if ($selesai) {
-            return back()->withErrors(['acara_ids' => 'Ada acara yang sudah selesai. Pilih hanya acara yang masih aktif.'])->withInput();
+            return redirect('/pengembalian')->withErrors(['acara_ids' => 'Ada acara yang sudah selesai. Pilih hanya acara yang masih aktif.'])->withInput();
         }
 
         $ringkas = $this->ringkas($data);
         if (isset($ringkas['error'])) {
-            return back()->withErrors(['rusak_ringan' => $ringkas['error']])->withInput();
+            return redirect('/pengembalian')->withErrors(['rusak_ringan' => $ringkas['error']])->withInput();
         }
 
         $rows = $ringkas['rows'];
@@ -239,18 +244,22 @@ class PengembalianController extends Controller
     // simpan (langkah 2): panggil service
     public function store(Request $request)
     {
-        $data = $request->validate($this->aturan() + ['tanggal' => 'nullable|date']);
+        $validator = Validator::make($request->all(), $this->aturan() + ['tanggal' => 'nullable|date']);
+        if ($validator->fails()) {
+            return redirect('/pengembalian')->withErrors($validator)->withInput();
+        }
+        $data = $validator->validated();
 
         // Acara yang sudah selesai tidak boleh diproses ulang
         $selesai = Acara::whereIn('id', $data['acara_ids'])->where('status', '!=', 'aktif')->exists();
         if ($selesai) {
-            return back()->withErrors(['acara_ids' => 'Ada acara yang sudah selesai. Pilih hanya acara yang masih aktif.'])->withInput();
+            return redirect('/pengembalian')->withErrors(['acara_ids' => 'Ada acara yang sudah selesai. Pilih hanya acara yang masih aktif.'])->withInput();
         }
 
         // Ringan + berat + hilang tidak boleh melebihi jumlah keluar
         $ringkas = $this->ringkas($data);
         if (isset($ringkas['error'])) {
-            return back()->withErrors(['rusak_ringan' => $ringkas['error']])->withInput();
+            return redirect('/pengembalian')->withErrors(['rusak_ringan' => $ringkas['error']])->withInput();
         }
 
         $penyesuaian = [];
@@ -297,7 +306,7 @@ class PengembalianController extends Controller
                 LogAktivitas::create(['aksi' => 'pengembalian', 'entitas' => 'pengembalian', 'keterangan' => 'batch #'.$p->id]);
             });
         } catch (\RuntimeException $e) {
-            return back()->withErrors(['acara_ids' => $e->getMessage()])->withInput();
+            return redirect('/pengembalian')->withErrors(['acara_ids' => $e->getMessage()])->withInput();
         }
 
         // Tampilkan peringatan di layar kalau ada input yang disesuaikan otomatis

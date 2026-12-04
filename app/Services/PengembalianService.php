@@ -91,17 +91,20 @@ class PengembalianService
                     ];
                 }
 
-                // Perbarui stok barang langsung lewat query builder supaya
-                // selalu baca nilai terbaru dari database (hindari lost update
-                // dari model eager-loading yang mungkin stale dalam satu request).
+                // Perbarui seluruh kolom stok barang dalam 1 query agar hemat round-trip
+                // dan selalu membaca nilai terbaru dari database (hindari lost update).
                 //
                 // CATATAN: aturan baik/ringan/berat/hilang di blok ini WAJIB sinkron
                 // dengan AcaraController::batalkan() dan PengembalianController::undo().
                 // Ubah ketiganya bila salah satu berubah.
-                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_baik', $baik);
-                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_ringan', $ringan);
-                DB::table('barang')->where('id', $detail->barang_id)->increment('stok_rusak_berat', $berat);
-                DB::table('barang')->where('id', $detail->barang_id)->decrement('stok_total', $hilang);
+                if ($baik !== 0 || $ringan !== 0 || $berat !== 0 || $hilang !== 0) {
+                    DB::table('barang')->where('id', $detail->barang_id)->update([
+                        'stok_baik' => DB::raw('stok_baik + '.(int) $baik),
+                        'stok_rusak_ringan' => DB::raw('stok_rusak_ringan + '.(int) $ringan),
+                        'stok_rusak_berat' => DB::raw('stok_rusak_berat + '.(int) $berat),
+                        'stok_total' => DB::raw('stok_total - '.(int) $hilang),
+                    ]);
+                }
             }
 
             Acara::whereIn('id', $acaraIds)->update(['status' => 'selesai']);

@@ -64,6 +64,7 @@ Route::middleware('auth')->group(function () {
 
         // Pengembalian
         Route::get('/pengembalian', [PengembalianController::class, 'form'])->name('pengembalian');
+        Route::get('/pengembalian/preview', fn () => redirect('/pengembalian'));
         Route::post('/pengembalian/preview', [PengembalianController::class, 'preview']);
         Route::post('/pengembalian', [PengembalianController::class, 'store']);
         Route::post('/pengembalian/{id}/undo', [PengembalianController::class, 'undo']);
