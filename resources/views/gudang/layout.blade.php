@@ -107,6 +107,8 @@
     border-radius:var(--r-sm);padding:10px 4px;font-size:13px;font-weight:600;
     box-shadow:var(--shadow-sm);transition:transform .12s ease,background-color .16s ease,color .16s ease,border-color .16s ease}
   nav a:active{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:var(--acc-fg);border-color:transparent;transform:scale(.97)}
+  .nav-ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  nav.desktop-nav a.is-active{background:var(--blue-bg);color:var(--blue);border-color:color-mix(in srgb,var(--acc) 45%,var(--bd))}
   .nav-label{font-size:13px;font-weight:600;color:var(--mut);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.04em}
   .aksi-barang{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:64px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;border:0}
   .aksi-barang.selesai{background:var(--green-bg);color:var(--green)}
@@ -117,6 +119,16 @@
     text-align:center;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--bd);
     border-radius:var(--r-sm);font-size:13px;font-weight:600;box-shadow:var(--shadow-sm)}
   nav.nav-quiet a:active{background:var(--card-3)}
+  @media (min-width:481px){
+    nav.nav-main{position:sticky;top:64px;z-index:9;margin:10px 0 12px;padding:6px 0;background:var(--bg)}
+    @supports (backdrop-filter: blur(1px)){
+      nav.nav-main{background:color-mix(in srgb,var(--bg) 86%,transparent);
+        backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
+    }
+    nav.nav-main a{min-height:44px;flex-direction:row;gap:7px;padding:8px 10px}
+    nav.nav-quiet{grid-template-columns:repeat(4,1fr)}
+    nav.nav-quiet a{min-height:46px;flex-direction:row;gap:7px;padding:8px 10px}
+  }
 
   .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
   .card.amber{border-color:var(--amber)}
@@ -392,19 +404,37 @@
 
   @auth
     @if(auth()->user()->role === 'admin')
-      <nav class="desktop-nav">
-        <a href="/">Beranda</a>
-        <a href="/acara">Acara</a>
-        <a href="/proses">Proses</a>
-        <a href="/riwayat">Kembali</a>
-        <a href="/restock">Stok</a>
+      <nav class="desktop-nav nav-main">
+        <a href="/" class="{{ request()->is('/') || request()->is('barang*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Beranda
+        </a>
+        <a href="/acara" class="{{ request()->is('acara*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Acara
+        </a>
+        <a href="/proses" class="{{ request()->is('proses*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>Proses
+        </a>
+        <a href="/riwayat" class="{{ request()->is('riwayat*') || request()->is('pengembalian*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Kembali
+        </a>
+        <a href="/restock" class="{{ request()->is('restock*') || request()->is('opname*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Stok
+        </a>
       </nav>
       <p class="nav-label desktop-nav">Lainnya</p>
       <nav class="nav-quiet desktop-nav">
-        <a href="/kategori">Kategori</a>
-        <a href="/users">Pengguna</a>
-        <a href="/log">Log</a>
-        <a href="/qr">QR</a>
+        <a href="/kategori" class="{{ request()->is('kategori*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/></svg>Kategori
+        </a>
+        <a href="/users" class="{{ request()->is('users*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Pengguna
+        </a>
+        <a href="/log" class="{{ request()->is('log*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>Log
+        </a>
+        <a href="/qr" class="{{ request()->is('qr*') || request()->is('scan*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>QR
+        </a>
       </nav>
     @endif
   @endauth

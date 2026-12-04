@@ -26,4 +26,19 @@ class NavRoleTest extends TestCase
         $this->actingAs($admin);
         $this->get('/')->assertOk()->assertSee('class="tabbar"', false);
     }
+
+    public function test_desktop_nav_sticky_punya_ikon_dan_penanda_aktif(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'a@x.id', 'password' => bcrypt('x'), 'role' => 'admin']);
+        $this->actingAs($admin);
+
+        $home = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('nav.nav-main{position:sticky', $home);
+        $this->assertStringContainsString('class="desktop-nav nav-main"', $home);
+        $this->assertStringContainsString('class="nav-ic"', $home);
+        $this->assertStringContainsString('<a href="/" class="is-active">', $home);
+
+        $riwayat = $this->get('/riwayat')->assertOk()->getContent();
+        $this->assertStringContainsString('<a href="/riwayat" class="is-active">', $riwayat);
+    }
 }
