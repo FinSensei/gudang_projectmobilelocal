@@ -126,7 +126,7 @@
         backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
     }
     nav.nav-main a{min-height:44px;flex-direction:row;gap:7px;padding:8px 10px}
-    nav.nav-quiet{grid-template-columns:repeat(4,1fr)}
+    nav.nav-quiet{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
     nav.nav-quiet a{min-height:46px;flex-direction:row;gap:7px;padding:8px 10px}
   }
 
@@ -435,6 +435,9 @@
         <a href="/qr" class="{{ request()->is('qr*') || request()->is('scan*') ? 'is-active' : '' }}">
           <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>QR
         </a>
+        <a href="/laporan/bulanan" class="{{ request()->is('laporan/bulanan*') ? 'is-active' : '' }}">
+          <svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14v3M12 10v7M17 6v11"/></svg>Bulanan
+        </a>
       </nav>
     @endif
   @endauth
@@ -452,6 +455,7 @@
         <details class="more">
           <summary><span class="tb-ic">⋯</span>Lainnya</summary>
           <div class="panel">
+            <a href="/laporan/bulanan">Rekap Bulanan</a>
             <a href="/kategori">Kategori</a>
             <a href="/users">Pengguna</a>
             <a href="/log">Log</a>

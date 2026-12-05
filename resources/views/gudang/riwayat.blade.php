@@ -69,6 +69,7 @@
     .riwayat-filter-actions button,.riwayat-filter-actions .btn{width:100%}
     .riwayat-exports{display:grid;grid-template-columns:1fr 1fr}
     .riwayat-exports .btn{width:100%}
+    .riwayat-exports .rekap-link{grid-column:1 / -1}
     .riwayat-table{display:none}
     .riwayat-mobile-collapse{display:block}
     .riwayat-head{flex-direction:column;gap:8px}
@@ -131,6 +132,10 @@
     <a href="/riwayat/excel{{ $qs ? '?'.$qs : '' }}" class="btn sm sec">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
       Unduh Excel
+    </a>
+    <a href="/laporan/bulanan" class="btn sm sec rekap-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+      Rekap bulanan
     </a>
   </div>
 
