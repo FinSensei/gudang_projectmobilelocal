@@ -269,4 +269,105 @@ class ExcelExportService
 
         return new Xlsx($ss);
     }
+
+    /**
+     * Rekap bulanan kehilangan & kerusakan barang — format 2 tabel berdampingan (Gambar 2):
+     * - Kiri (A:D): HARIAN
+     * - Kanan (F:H): WEDDING (CHINA)
+     */
+    public function rekapBulanan(array $rekap): Xlsx
+    {
+        $ss = $this->base();
+        $sheet = $ss->getActiveSheet();
+        $sheet->setTitle('Rekap Bulanan');
+
+        $sheet->setCellValue('A1', 'LAPORAN KEHILANGAN DAN KERUSAKAN BARANG HARIAN');
+        $sheet->mergeCells('A1:D1');
+        $sheet->setCellValue('F1', 'LAPORAN KEHILANGAN DAN KERUSAKAN BARANG WEDDING (CHINA)');
+        $sheet->mergeCells('F1:H1');
+
+        foreach (['A1:D1', 'F1:H1'] as $titleRange) {
+            $sheet->getStyle($titleRange)->getFont()->setBold(true)->setSize(12);
+            $sheet->getStyle($titleRange)->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                ->setVertical(Alignment::VERTICAL_CENTER)
+                ->setWrapText(true);
+            $sheet->getStyle($titleRange)->getBorders()->getAllBorders()
+                ->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB(self::LINE);
+        }
+
+        $label = strtolower((string) ($rekap['label'] ?? ''));
+        $sheet->setCellValue('A2', $label);
+        $sheet->setCellValue('F2', $label);
+        $sheet->getStyle('A2')->getFont()->setBold(true);
+        $sheet->getStyle('F2')->getFont()->setBold(true);
+
+        $sheet->fromArray(['No', 'NAMA BARANG', 'JUMLAH HILANG', 'KETERANGAN'], null, 'A4');
+        $sheet->fromArray(['NAMA BARANG', 'JUMLAH HILANG', 'KETERANGAN'], null, 'F4');
+        $this->styleHeader($sheet, 'A4:D4');
+        $this->styleHeader($sheet, 'F4:H4');
+
+        $harian = $rekap['harian'] ?? [];
+        $wedding = $rekap['wedding'] ?? [];
+
+        $rowH = 5;
+        foreach ($harian as $idx => $item) {
+            $sheet->fromArray([
+                $idx + 1,
+                $item['nama_barang'],
+                (int) $item['jumlah'],
+                $item['keterangan'],
+            ], null, 'A'.$rowH);
+            $rowH++;
+        }
+        $this->styleRangeBody($sheet, 'A', 'D', 5, $rowH - 1);
+
+        $sheet->setCellValue('B'.$rowH, 'Total');
+        $sheet->setCellValue('C'.$rowH, (int) ($rekap['total_harian'] ?? 0));
+        $sheet->getStyle("A{$rowH}:D{$rowH}")->getFont()->setBold(true);
+        $sheet->getStyle("A{$rowH}:D{$rowH}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB(self::LINE);
+
+        $rowW = 5;
+        foreach ($wedding as $item) {
+            $sheet->fromArray([
+                $item['nama_barang'],
+                (int) $item['jumlah'],
+                $item['keterangan'],
+            ], null, 'F'.$rowW);
+            $rowW++;
+        }
+        $this->styleRangeBody($sheet, 'F', 'H', 5, $rowW - 1);
+
+        $sheet->setCellValue('F'.$rowW, 'Total');
+        $sheet->setCellValue('G'.$rowW, (int) ($rekap['total_wedding'] ?? 0));
+        $sheet->getStyle("F{$rowW}:H{$rowW}")->getFont()->setBold(true);
+        $sheet->getStyle("F{$rowW}:H{$rowW}")->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB(self::LINE);
+
+        $sheet->getColumnDimension('E')->setWidth(4);
+        foreach (['A', 'B', 'C', 'D', 'F', 'G', 'H'] as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        return new Xlsx($ss);
+    }
+
+    private function styleRangeBody(Worksheet $sheet, string $startCol, string $endCol, int $fromRow, int $toRow): void
+    {
+        if ($toRow < $fromRow) {
+            return;
+        }
+
+        $sheet->getStyle("{$startCol}{$fromRow}:{$endCol}{$toRow}")
+            ->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB(self::LINE);
+
+        for ($r = $fromRow; $r <= $toRow; $r++) {
+            if (($r - $fromRow) % 2 === 1) {
+                $sheet->getStyle("{$startCol}{$r}:{$endCol}{$r}")
+                    ->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::ALT_FILL);
+            }
+        }
+    }
 }

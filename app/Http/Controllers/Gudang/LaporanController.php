@@ -10,6 +10,7 @@ use App\Models\DetailPengembalian;
 use App\Models\LogAktivitas;
 use App\Models\Pengembalian;
 use App\Services\ExcelExportService;
+use App\Services\RekapBulananService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
@@ -174,6 +175,45 @@ class LaporanController extends Controller
     {
         $xlsx = app(ExcelExportService::class)->log();
         $filename = 'log-aktivitas-'.now()->format('Y-m-d').'.xlsx';
+
+        return response()->streamDownload(function () use ($xlsx) {
+            $xlsx->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /** Parse filter bulan YYYY-MM (default bulan berjalan). */
+    private function parseBulan(Request $request): array
+    {
+        $raw = (string) $request->input('bulan', '');
+        if (preg_match('/^(\d{4})-(\d{2})$/', $raw, $m)) {
+            $tahun = (int) $m[1];
+            $bulanNum = (int) $m[2];
+            if ($bulanNum >= 1 && $bulanNum <= 12) {
+                return [$tahun, $bulanNum, sprintf('%04d-%02d', $tahun, $bulanNum)];
+            }
+        }
+
+        $now = now();
+
+        return [(int) $now->year, (int) $now->month, $now->format('Y-m')];
+    }
+
+    public function rekapBulanan(Request $request)
+    {
+        [$tahun, $bulanNum, $bulan] = $this->parseBulan($request);
+        $rekap = app(RekapBulananService::class)->hitung($tahun, $bulanNum);
+
+        return view('gudang.rekap_bulanan', compact('rekap', 'bulan'));
+    }
+
+    public function rekapBulananExcel(Request $request)
+    {
+        [$tahun, $bulanNum, $bulan] = $this->parseBulan($request);
+        $rekap = app(RekapBulananService::class)->hitung($tahun, $bulanNum);
+        $xlsx = app(ExcelExportService::class)->rekapBulanan($rekap);
+        $filename = 'rekap-bulanan-rusak-hilang-'.$bulan.'.xlsx';
 
         return response()->streamDownload(function () use ($xlsx) {
             $xlsx->save('php://output');

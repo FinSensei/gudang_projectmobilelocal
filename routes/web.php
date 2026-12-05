@@ -85,6 +85,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/riwayat/excel', [LaporanController::class, 'riwayatExcel']);
         Route::get('/stok/excel', [LaporanController::class, 'stokExcel']);
         Route::get('/riwayat/{id}', [LaporanController::class, 'riwayatDetail'])->whereNumber('id');
+        Route::get('/laporan/bulanan', [LaporanController::class, 'rekapBulanan'])->name('laporan.bulanan');
+        Route::get('/laporan/bulanan/excel', [LaporanController::class, 'rekapBulananExcel']);
 
         // Opname (stock opname fisik vs sistem)
         Route::get('/opname', [OpnameController::class, 'form'])->name('opname');
