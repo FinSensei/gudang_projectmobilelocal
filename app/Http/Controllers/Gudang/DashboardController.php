@@ -110,6 +110,7 @@ class DashboardController extends Controller
         return response()->json($barang->map(fn ($b) => [
             'id' => $b->id,
             'nama' => $b->nama_barang,
+            'ukuran' => $b->ukuran ?: 'N/A',
             'stok_baik' => $b->stok_baik,
             'stok_total' => $b->stok_total,
             'lokasi' => $b->lokasi ?: '-',

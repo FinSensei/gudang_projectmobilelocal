@@ -17,7 +17,10 @@ class AcaraController extends Controller
     // ---------- Acara (keluar) ----------
     public function form()
     {
-        $barang = Barang::where('stok_baik', '>', 0)->orderBy('nama_barang')->get();
+        $barang = Barang::with('kategori')
+            ->where('stok_baik', '>', 0)
+            ->orderBy('nama_barang')
+            ->get();
 
         return view('gudang.acara', compact('barang'));
     }
@@ -92,12 +95,22 @@ class AcaraController extends Controller
     public function edit($id)
     {
         $acara = Acara::with('detailAcara.barang')->findOrFail($id);
-        $barang = Barang::orderBy('nama_barang')->get();
 
         if ($this->sudahAdaPengembalian($acara)) {
             return redirect('/proses')
                 ->with('err', 'Acara ini sudah ada pengembalian tercatat. Data tidak bisa diubah — pakai menu Stok untuk koreksi manual.');
         }
+
+        $terpakaiIds = $acara->detailAcara->pluck('barang_id')->all();
+        $barang = Barang::with('kategori')
+            ->where(function ($q) use ($terpakaiIds) {
+                $q->where('stok_baik', '>', 0);
+                if (!empty($terpakaiIds)) {
+                    $q->orWhereIn('id', $terpakaiIds);
+                }
+            })
+            ->orderBy('nama_barang')
+            ->get();
 
         return view('gudang.acara_edit', compact('acara', 'barang'));
     }
